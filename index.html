@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Bank</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;600&family=Fraunces:opsz,wght@9..144,700;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #232735;
+  --border: #2e3346;
+  --text: #e4e6f0;
+  --text-dim: #8b90a5;
+  --accent: #6c5ce7;
+  --accent-glow: rgba(108, 92, 231, 0.25);
+  --correct: #00b894;
+  --correct-bg: rgba(0, 184, 148, 0.12);
+  --correct-border: rgba(0, 184, 148, 0.4);
+  --wrong: #ff6b6b;
+  --wrong-bg: rgba(255, 107, 107, 0.12);
+  --wrong-border: rgba(255, 107, 107, 0.4);
+  --radius: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* Subtle grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(108, 92, 231, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108, 92, 231, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: 12px 16px 160px; }
+
+/* HEADER */
+.header {
+  text-align: center;
+  padding: 28px 0 24px;
+}
+
+.header h1 {
+  font-family: 'Fraunces', serif;
+  font-weight: 800;
+  font-size: 2.2rem;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, #e4e6f0 30%, #6c5ce7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 4px;
+}
+
+.header p {
+  color: var(--text-dim);
+  font-size: 0.92rem;
+}
+
+/* STATS BAR — FIXED BOTTOM */
+.stats-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 10px 20px 14px;
+  backdrop-filter: blur(12px);
+  background: rgba(15, 17, 23, 0.92);
+}
+
+.stats-bottom-inner {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.stats-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stat-card {
+  flex: 1;
+  min-width: 70px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  text-align: center;
+}
+
+.stat-card .label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+}
+
+.stat-card .value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stat-card .value.correct-val { color: var(--correct); }
+.stat-card .value.wrong-val { color: var(--wrong); }
+.stat-card .value.accent-val { color: var(--accent); }
+
+/* PROGRESS BAR */
+.progress-wrap {
+  background: var(--surface);
+  border-radius: 100px;
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #a29bfe);
+  border-radius: 100px;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  width: 0%;
+}
+
+/* CONTROLS */
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn:hover {
+  background: var(--surface2);
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #5b4bd5;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+/* QUESTION CARD */
+.question-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.question-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--accent);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.question-text {
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.5;
+  margin-bottom: 14px;
+  color: var(--text);
+}
+
+.question-text .q-prose {
+  margin: 2px 0;
+}
+
+.question-text .code-block,
+.option-text .code-block {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--bg);
+  padding: 10px 14px;
+  margin: 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  white-space: pre;
+  overflow-x: auto;
+  line-height: 1.55;
+  font-size: 0.82rem;
+  color: #c8cad8;
+}
+
+.option-text .code-block.opt-code {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+.option-text .inline-code {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--bg);
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  color: #a29bfe;
+}
+
+.question-text code {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--bg);
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.88em;
+  color: #a29bfe;
+}
+
+/* OPTIONS */
+.options { display: flex; flex-direction: column; gap: 6px; }
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.option:hover:not(.disabled) {
+  border-color: var(--accent);
+  background: rgba(108, 92, 231, 0.06);
+}
+
+.option.disabled { cursor: default; }
+
+.option-letter {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  font-size: 0.75rem;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--text-dim);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.option-text {
+  font-size: 0.88rem;
+  padding-top: 2px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.option.selected {
+  border-color: var(--accent);
+  background: rgba(108, 92, 231, 0.1);
+}
+.option.selected .option-letter {
+  background: var(--accent);
+  color: #fff;
+}
+
+.option.correct-answer {
+  border-color: var(--correct-border) !important;
+  background: var(--correct-bg) !important;
+}
+.option.correct-answer .option-letter {
+  background: var(--correct) !important;
+  color: #fff !important;
+}
+
+.option.wrong-answer {
+  border-color: var(--wrong-border) !important;
+  background: var(--wrong-bg) !important;
+}
+.option.wrong-answer .option-letter {
+  background: var(--wrong) !important;
+  color: #fff !important;
+}
+
+/* FEEDBACK */
+.feedback {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 0.85rem;
+  display: none;
+}
+
+.feedback.show { display: block; }
+
+.feedback.correct {
+  background: var(--correct-bg);
+  border: 1px solid var(--correct-border);
+  color: var(--correct);
+}
+
+.feedback.wrong {
+  background: var(--wrong-bg);
+  border: 1px solid var(--wrong-border);
+  color: var(--wrong);
+  line-height: 1.5;
+}
+
+.feedback.wrong .code-block {
+  color: #c8cad8;
+  margin-top: 4px;
+}
+
+.feedback.wrong .inline-code {
+  color: #ffa0a0;
+}
+
+.explanation {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #c8cad8;
+}
+
+.feedback.correct .explanation {
+  color: #8edbc8;
+  border-top-color: rgba(0, 184, 148, 0.25);
+}
+
+.feedback.wrong .explanation {
+  color: #e0a0a0;
+  border-top-color: rgba(255, 107, 107, 0.25);
+}
+
+/* NAV */
+.nav-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+/* RESULTS */
+.results-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 48px 32px;
+  text-align: center;
+  animation: slideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.results-card h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+
+.results-score {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 3.5rem;
+  font-weight: 700;
+  margin: 20px 0;
+}
+
+.results-score.great { color: var(--correct); }
+.results-score.ok { color: #ffc107; }
+.results-score.poor { color: var(--wrong); }
+
+.results-detail {
+  color: var(--text-dim);
+  margin-bottom: 28px;
+  font-size: 1rem;
+}
+
+/* REVIEW */
+.review-list { text-align: left; margin-top: 24px; }
+.review-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 10px;
+}
+.review-item.review-correct { border-left: 3px solid var(--correct); }
+.review-item.review-wrong { border-left: 3px solid var(--wrong); }
+.review-item .review-q {
+  font-weight: 500;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+.review-item .review-a {
+  font-size: 0.88rem;
+  color: var(--text-dim);
+}
+.review-item .review-a span { font-weight: 600; }
+.review-item .review-a .c { color: var(--correct); }
+.review-item .review-a .w { color: var(--wrong); }
+
+/* EMPTY STATE */
+.start-screen {
+  text-align: center;
+  padding: 60px 20px;
+}
+.start-screen h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 1.8rem;
+  margin-bottom: 12px;
+}
+.start-screen p {
+  color: var(--text-dim);
+  margin-bottom: 32px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .header h1 { font-size: 1.6rem; }
+  .question-card { padding: 14px 16px; }
+  .stats-bar { gap: 6px; }
+  .stat-card { padding: 8px 6px; }
+  .stat-card .value { font-size: 1rem; }
+  .stats-bottom { padding: 8px 12px 10px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Quiz Bank</h1>
+    <p id="subtitle">CS Quiz Bank — 262 questions</p>
+  </div>
+
+  <div id="content">
+    <div class="start-screen">
+      <h2>Ready to test your knowledge?</h2>
+      <p>262 multiple-choice questions covering Sorting, Arrays, Structures, Pointers, Strings, OOP, Linked Lists, Inheritance &amp; Templates.<br>Questions will be shuffled each time you start.</p>
+      <button class="btn btn-primary" onclick="startQuiz()" style="font-size:1rem; padding: 14px 36px;">Start Quiz</button>
+    </div>
+  </div>
+</div>
+
+<div class="stats-bottom" id="statsBottom" style="display:none;">
+  <div class="stats-bottom-inner">
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-card"><div class="label">Question</div><div class="value accent-val" id="statCurrent">1 / 245</div></div>
+      <div class="stat-card"><div class="label">Correct</div><div class="value correct-val" id="statCorrect">0</div></div>
+      <div class="stat-card"><div class="label">Wrong</div><div class="value wrong-val" id="statWrong">0</div></div>
+      <div class="stat-card"><div class="label">Score</div><div class="value" id="statScore">0%</div></div>
+    </div>
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== QUESTION BANK ==========
+const ALL_QUESTIONS = [
+  {
+    q: "Given the following list of sorted elements, how many elements of the list will be checked to find 25 using binary search?\n{12, 13, 15, 20, 23, 24, 25, 36, 40, 42, 47}",
+    opts: ["2", "3", "4", "5"],
+    ans: 1,
+    exp: "Binary search checks mid (24), then right half mid (40), then left of that (25). That\'s 3 comparisons." // B. 3
+  },
+  {
+    q: "Using Binary Search, which elements in the following array are compared to the target when target = 93?\n12, 23, 34, 42, 55, 61, 78, 80, 85, 93, 97, 99",
+    opts: ["5, 9, 7, 8", "61, 93, 80, 85", "61, 85, 97, 93", "61, 80, 93", "5, 8, 10, 9"],
+    ans: 2,
+    exp: "Binary search starts at index 5 (61), then right half: index 8 (85), then index 10 (97), then index 9 (93). Elements compared: 61, 85, 97, 93." // C. 61, 85, 97, 93
+  },
+  {
+    q: "Which one of the following calls for the binary search algorithm is correct?\n(with: int binSearch(const int list[], int size, int target))",
+    opts: [
+      "binSearch(a, size, target);",
+      "pos = binSearch(a, 8);",
+      "pos = binSearch(a, target, size);",
+      "pos = binSearch(const int list[], int size, int target);",
+      "pos = binSearch(a, size, target);"
+    ],
+    ans: 4,
+    exp: "When calling a function, use variable names (not types). binSearch returns int, so assign to pos. Correct: pos = binSearch(a, size, target);" // E
+  },
+  {
+    q: "The purpose of the following function is to check if an array is sorted in ascending order, but it does not work properly. Why?\n\nbool checkSorted(int list[], int n)\n{\n    int count = 0;\n    for (int i = 0; i < n; i++)\n    {\n        if (list[i] <= list[i + 1])\n            count++;\n    }\n    return (count == n - 1);\n}",
+    opts: [
+      "Replace <= with <",
+      "The for loop should stop at n − 1, otherwise index i + 1 is out of range",
+      "The if statement needs { }",
+      "An if statement is missing at the end of the function to decide what to return"
+    ],
+    ans: 1,
+    exp: "If the loop goes to i < n, then i+1 would access index n which is out of bounds. Loop must stop at n-1." // B
+  },
+  {
+    q: "Given a list of numbers {17, 3, 44, 6, 9}, identify the list after sorting in ascending order.",
+    opts: ["{3, 6, 9, 17, 44}", "{44, 17, 9, 6, 3}", "{17, 3, 44, 6, 9}", "{9, 6, 44, 3, 17}"],
+    ans: 0,
+    exp: "Ascending order means smallest to largest: 3, 6, 9, 17, 44." // A
+  },
+  {
+    q: "Identify the sorted list for the following array:\n{Adrian, Abbey, Adria, Abbie, Ada}",
+    opts: [
+      "{Abbie, Abbey, Ada, Adria, Adrian}",
+      "{Abbie, Abbey, Ada, Adrian, Adria}",
+      "{Abbey, Abbie, Ada, Adria, Adrian}",
+      "{Abbey, Abbie, Ada, Adrian, Adria}"
+    ],
+    ans: 0,
+    exp: "String sorting is alphabetical. Character-by-character: Ab before Ad, Abbey before Adria. Result: Abbie, Abbey, Ada, Adria, Adrian." // A
+  },
+  {
+    q: "After 5 passes of the Insertion Sort Algorithm, what is the array after one more pass?\n12, 23, 34, 42, 55, 61, 27, 10, 25",
+    opts: [
+      "12, 23, 27, 34, 42, 55, 61, 10, 25",
+      "The array does not change",
+      "12, 23, 25, 34, 42, 55, 61, 27, 10",
+      "The array is sorted",
+      "10, 12, 23, 25, 27, 34, 42, 55, 61",
+      "10, 12, 23, 34, 42, 55, 61, 27, 25"
+    ],
+    ans: 0,
+    exp: "After 5 passes, first 6 elements (indices 0-5) are sorted. Pass 6 inserts element at index 6 (27) into its correct position: between 23 and 34." // A
+  },
+  {
+    q: "For the list {Allen, Barry, Christopher, Daisy, Garry, Sandy, Tim, Valerie, Zack}, what is the second name searched when searching for Daisy using binary search?",
+    opts: ["Garry", "Sandy", "Barry", "Christopher"],
+    ans: 2,
+    exp: "Binary search first checks middle: Garry (index 4). Daisy < Garry, so search left half. Second check: middle of {Allen, Barry, Christopher, Daisy} = Barry." // C. Barry
+  },
+  {
+    q: "A binary search begins with the _____________ element of an array.",
+    opts: ["last", "first", "largest", "middle"],
+    ans: 3,
+    exp: "Binary search always starts by examining the middle element to determine which half contains the target." // D. middle
+  },
+  {
+    q: "Array elements must be ________ before a binary search can be performed.",
+    opts: ["saved to a file", "randomized", "none", "sorted", "copied to another array"],
+    ans: 3,
+    exp: "Binary search requires the array to be sorted so it can eliminate half the remaining elements at each step." // D. sorted
+  },
+  {
+    q: "A ________ algorithm is a method of locating a specific item of information in a larger collection of data.",
+    opts: ["sequential", "search", "linear", "binary", "sort"],
+    ans: 1,
+    exp: "A search algorithm locates specific data in a collection. \'Search\' is the general term; linear, binary, and sequential are specific types." // B. search
+  },
+  {
+    q: "The advantage of a binary search is its ________.",
+    opts: ["readability", "complexity", "usability", "simplicity", "efficiency"],
+    ans: 4,
+    exp: "Binary search eliminates half the data with each comparison, giving O(log n) time complexity — much more efficient than linear search\'s O(n)." // E. efficiency
+  },
+  {
+    q: "Array elements must be ________ before a binary search can be performed. (Set 2)",
+    opts: ["saved to a file", "copied to another array", "sorted", "randomized", "none"],
+    ans: 2,
+    exp: "Binary search relies on comparing the target to the middle element and eliminating half. This only works if the data is sorted." // C. sorted
+  },
+  {
+    q: "Using Binary Search, which elements in the following array are compared to the target when target = 50?\n12, 23, 34, 42, 55, 61, 78, 80, 85, 93, 97, 99",
+    opts: ["5, 2, 3, 4", "61, 34, 55, 42", "78, 42, 61, 55", "5, 2, 4, 3", "61, 34, 42, 55"],
+    ans: 4,
+    exp: "Binary search on 12 elements: mid=61, target 50<61 search left. Mid=34, 50>34 search right. Mid=42, 50>42 search right. Mid=55, 50<55 search left. Elements: 61, 34, 42, 55." // E. 61, 34, 42, 55
+  },
+  {
+    q: "Using Binary Search, which elements in the following array are compared to the target when target = 93? (Set 2)\n12, 23, 34, 42, 55, 61, 78, 80, 85, 93, 97, 99",
+    opts: ["5, 8, 10, 9", "61, 85, 97, 93", "61, 93, 80, 85", "5, 9, 7, 8", "61, 80, 93"],
+    ans: 1,
+    exp: "Binary search: mid=61, 93>61 go right. Mid=85, 93>85 go right. Mid=97, 93<97 go left. Mid=93 found. Elements: 61, 85, 97, 93." // B. 61, 85, 97, 93
+  },
+  {
+    q: "When an array is sorted from highest to lowest, it is said to be in ________ order.",
+    opts: ["descending", "ascending", "reverse", "sequential", "forward"],
+    ans: 0,
+    exp: "Descending order means highest to lowest (e.g., 9, 7, 5, 3, 1). Ascending is lowest to highest." // A. descending
+  },
+  {
+    q: "________ algorithms are used to arrange random data into some order.",
+    opts: ["Standard search", "Sorting", "Linear", "Efficient", "Binary search"],
+    ans: 1,
+    exp: "Sorting algorithms rearrange data into a specific order (ascending/descending). Examples: insertion sort, selection sort, bubble sort." // B. Sorting
+  },
+  {
+    q: "After 5 passes of the Insertion Sort Algorithm, an array contains:\n12, 23, 34, 42, 55, 61, 18, 10, 25\nShow the contents after one more pass.",
+    opts: [
+      "12, 18, 23, 34, 42, 55, 61, 10, 25",
+      "10, 12, 23, 34, 42, 55, 61, 18, 25",
+      "12, 23, 25, 34, 42, 55, 61, 18, 10",
+      "10, 12, 18, 23, 25, 34, 42, 55, 61",
+      "The array does not change"
+    ],
+    ans: 0,
+    exp: "After 5 passes, elements at indices 0-5 are sorted. Pass 6 inserts index 6 (18) into position: between 12 and 23. Result: 12, 18, 23, 34, 42, 55, 61, 10, 25." // A
+  },
+  {
+    q: "Which one of the following calls for the insertion sort algorithm is correct?\nvoid sort(int list[], int size);\nint a[] = {10, 90, 30, 50, 20, 70, 30}; int size = 7;",
+    opts: [
+      "sort(int a[], int size);",
+      "sort list[], size);",
+      "sort(a[], size);",
+      "sort(int list[], int size);",
+      "sort(a, 7);"
+    ],
+    ans: 4,
+    exp: "When calling sort(), pass the array name (not type) and the value. sort(a, 7) correctly passes the array and size." // E. sort(a, 7);
+  },
+  {
+    q: "Which one of the following calls for the binary search algorithm is correct?\nint binSearch(const int list[], int size, int target);\nint a[] = {10, 20, 30, 40, 50, 60, 70, 80}; int size = 8, target = 65, pos;",
+    opts: [
+      "pos = binSearch(const int list[], int size, int target);",
+      "pos = binSearch(a, size, target);",
+      "binSearch(a, size, target);",
+      "pos = binSearch(a, target, size);",
+      "pos = binSearch(a, 8);"
+    ],
+    ans: 1,
+    exp: "binSearch returns int, assign to pos. Pass array name (a), size, and target as arguments matching the parameter order. pos = binSearch(a, size, target)." // B
+  },
+  // ===== 2D / 3D ARRAY QUESTIONS =====
+  {
+    q: "Which solution is the most efficient for calculating the sum of row #k and column #k in a table?\n\na) Nested loop with if(r==k) and if(c==k)\nb) Two separate single loops\nc) One loop: rSum += t[k][i]; cSum += t[i][k];\nd) None",
+    opts: [
+      "a — nested loop with conditionals",
+      "b — two separate single loops",
+      "c — one loop doing both sums",
+      "d — none"
+    ],
+    ans: 2,
+    exp: "Option C uses a single loop to compute both sums simultaneously: rSum += t[k][i] sums row k, cSum += t[i][k] sums column k. Most efficient with only n iterations." // C
+  },
+  {
+    q: "Display elements above the left-right diagonal in a square table. Both solutions are correct — which is faster/more elegant?\n\n// Solution A:\nfor (int r = 0; r < length; r++) {\n  for (int c = 0; c < length; c++) {\n    if (c > r)\n      cout << table[r][c] << \" \";\n  }\n  cout << endl;\n}\n\n// Solution B:\nfor (int r = 0; r < length; r++) {\n  for (int c = r + 1; c < length; c++) {\n    cout << table[r][c] << \" \";\n  }\n  cout << endl;\n}",
+    opts: [
+      "a — loop from 0 with if (c > r)",
+      "b — loop from r+1 (no if needed)",
+      "Both are OK"
+    ],
+    ans: 1,
+    exp: "Option B starts the inner loop at c = r+1, avoiding the if check entirely. Fewer iterations and no conditional — more elegant and faster." // B
+  },
+  {
+    q: "A student wants to eliminate the printTable() function and print the table inside testTable() instead. What advice would you give?\n\n// Original Design — 4 functions\nvoid readTable(string, int table[][MAXTBLSIZE], int &);\nvoid printTable(const int table[][MAXTBLSIZE], int);\nint testTable(const int table[][MAXTBLSIZE], int);\nvoid printResults(int, int);\n\n// New Design — 3 functions\nvoid readTable(string, int table[][MAXTBLSIZE], int &);\nint testTable(const int table[][MAXTBLSIZE], int); // printTable code included here\nvoid printResults(int, int);",
+    opts: [
+      "Both designs are OK",
+      "Keep the original design (separate printTable)",
+      "The new design is better"
+    ],
+    ans: 1,
+    exp: "Keep the original design. A cohesive function handles one task. printTable() is reusable independently and makes group work easier." // B — keep original
+  },
+  {
+    q: "A two-dimensional array can be thought of as an array of one-dimensional arrays.",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "A 2D array is stored as an array of rows, where each row is a 1D array. So int a[3][4] is an array of 3 arrays, each with 4 ints." // True
+  },
+  {
+    q: "A three-dimensional array can be thought of as an array of two-dimensional arrays.",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "A 3D array like int a[2][3][4] can be thought of as 2 tables, each being a 2D array of 3×4. Array of 2D arrays." // True
+  },
+  {
+    q: "Define a 2D array of doubles named sales. It should have 8 rows and 6 columns.",
+    opts: [
+      "double sales[][], row = 8, col = 6;",
+      "double sales[][];",
+      "double sales[8][6];",
+      "double sales[6][8];",
+      "double sales[48];"
+    ],
+    ans: 2,
+    exp: "double sales[8][6] declares 8 rows and 6 columns. First dimension = rows, second = columns." // C
+  },
+  {
+    q: "Only the size of the first dimension needs to be declared when a two-dimensional array is used as a parameter.",
+    opts: ["True", "False"],
+    ans: 1,
+    exp: "False. The second dimension size must be declared for a 2D array parameter so the compiler knows row width. The first dimension can be omitted." // False — it's the second dimension that must be declared
+  },
+  {
+    q: "Which statement declares a two-dimensional integer array called myArray with 3 rows and 4 columns?",
+    opts: [
+      "int myArray[7];",
+      "int myArray[4][3];",
+      "int myArray[3, 4];",
+      "int myArray[3][4];"
+    ],
+    ans: 3,
+    exp: "int myArray[3][4] — first bracket is rows (3), second is columns (4)." // D
+  },
+  {
+    q: "Which test and statement will find the minimum value of all elements in a 2D array?\n\nint userVals[NUM_ROWS][NUM_COLS];\nint minVal = userVals[0][0];\n(nested loop over i, j)",
+    opts: [
+      "userVals[i][j] > minVal  /  minVal = userVals[i][j]",
+      "userVals[i][j] < minVal  /  minVal = userVals[i][j]",
+      "userVals[i] < minVal  /  minVal = userVals[i]",
+      "userVals[j] < minVal  /  minVal = userVals[j]"
+    ],
+    ans: 1,
+    exp: "To find minimum, compare each element: if userVals[i][j] < minVal, update minVal. Must use [i][j] for 2D access." // B
+  },
+  {
+    q: "What is the output?\n\nint table[2][3] = { {10, 20}, {30, 40} };\ncout << table[0][0] << \" \" << table[0][1] << \" \" << table[0][2] << \" \" << table[1][1];",
+    opts: [
+      "10 20  40",
+      "10 20 0 40",
+      "10 20 0 0",
+      "10 20 0 30"
+    ],
+    ans: 1,
+    exp: "Uninitialized elements in a partially initialized 2D array default to 0. table[0][2] = 0 (third element of first row). table[1][1] = 40." // B — 10 20 0 40
+  },
+  {
+    q: "What does this for loop display?\n\nconst int MAX = 10;\nint table[MAX][MAX];\nfor(int r = 0; r < MAX; r++)\n    cout << table[r][MAX-1];",
+    opts: [
+      "Contents of the second to the last column",
+      "Contents of the entire table",
+      "Contents of the last column",
+      "Contents of the last row"
+    ],
+    ans: 2,
+    exp: "table[r][MAX-1] accesses the last column (index 9) for each row r. Iterating over all rows prints the entire last column." // C — last column
+  },
+  {
+    q: "What is the output?\n\nint table[2][3] = { {50, 60}, {70, 80} };\ncout << table[0][3] << endl;\n\n(Hint: 2D arrays are stored row by row in memory)",
+    opts: [
+      "Unknown value (junk)",
+      "70",
+      "0",
+      "The code does not compile"
+    ],
+    ans: 1,
+    exp: "2D arrays are stored row by row in memory: {50,60,0,70,80,0}. table[0][3] goes 3 past start of row 0, landing on 70 (start of row 1)." // B — 70 (row-major: {50,60,0,70,80,0}, index [0][3] = 70)
+  },
+  {
+    q: "Which declaration matches the function call displayRow(table[r]) where table is int table[MAX][MAX]?",
+    opts: [
+      "void displayRow(int list[]);",
+      "void displayRow(table);",
+      "void displayRow();",
+      "void displayRow(int table[][MAX]);"
+    ],
+    ans: 0,
+    exp: "Passing table[r] passes a single row, which is a 1D array. The matching parameter is int list[]." // A — passing a single row = 1D array
+  },
+  {
+    q: "How many elements are in the following table?\nint scores[10][4];",
+    opts: ["4", "14", "10 × 4 = 40", "9 × 3 = 27", "10"],
+    ans: 2,
+    exp: "10 rows × 4 columns = 40 elements total." // C — 40
+  },
+  {
+    q: "Which declaration matches the function call readTable(table, nr, nc) where nr and nc are both reference parameters?\n\nconst int MAX = 10;\nint table[MAX][MAX];",
+    opts: [
+      "void readTable(int table[][], int &nr, int &nc);",
+      "void readTable(int table[][MAX], int nr, int nc);",
+      "void readTable(int table[][MAX], int &nr, int &nc);",
+      "void readTable(int table[MAX][MAX], int nr, int nc);"
+    ],
+    ans: 2,
+    exp: "readTable takes a 2D array (need second dimension MAX), and nr/nc are reference parameters (int &nr, int &nc)." // C
+  },
+  {
+    q: "What does this for loop display?\n\nconst int MAX = 10;\nint table[MAX][MAX];\nfor(int c = 0; c < MAX; c++)\n    cout << table[0][c];",
+    opts: [
+      "Contents of the first row",
+      "Contents of the first column",
+      "Contents of the last row",
+      "Contents of the entire table"
+    ],
+    ans: 0,
+    exp: "table[0][c] with c looping 0 to MAX-1 accesses every column in row 0 — the first row." // A — first row
+  },
+  {
+    q: "What does the following code display?\n\nconst int MAX = 10;\nint table[MAX][MAX];\nfor(int c = 0; c < MAX; c++) {\n    for(int r = 0; r < MAX; r++)\n        cout << table[r][c] << \" \";\n    cout << endl;\n}",
+    opts: [
+      "The entire table",
+      "Half of the table",
+      "The entire table row by row",
+      "The entire table column by column"
+    ],
+    ans: 3,
+    exp: "Outer loop is c (columns), inner loop is r (rows). For each column, it prints all rows. This displays the table column by column." // D — column by column
+  },
+  {
+    q: "How many elements are in the following 3D array?\nint scores[10][5][2];",
+    opts: ["1000", "100", "10", "5"],
+    ans: 1,
+    exp: "10 × 5 × 2 = 100 elements. Multiply all dimensions together." // B — 10×5×2 = 100
+  },
+  // ===== SECTION 2 DUPLICATES (kept as-is) =====
+  {
+    q: "How many elements are in the following table?\nint scores[10][4];",
+    opts: ["4", "14", "10 × 4 = 40", "9 × 3 = 27", "10"],
+    ans: 2,
+    exp: "10 × 4 = 40 elements. Multiply rows by columns." // 40
+  },
+  {
+    q: "Define a 2D array of doubles named sales. It should have 8 rows and 6 columns.",
+    opts: [
+      "double sales[][], row = 8, col = 6;",
+      "double sales[48];",
+      "double sales[6][8];",
+      "double sales[8][6];",
+      "double sales[][];"
+    ],
+    ans: 3,
+    exp: "double sales[8][6] — rows first, columns second. 8 rows, 6 columns." // double sales[8][6]
+  },
+  {
+    q: "What is the output?\n\nint table[2][3] = {\n  {10, 20},\n  {30, 40}\n};\ncout << table[0][0] << \" \" << table[0][1] << \" \" << table[0][2] << \" \" << table[1][1] << endl;",
+    opts: [
+      "10 20 0 30",
+      "10 20 <junk value> 40",
+      "10 20 0 40",
+      "10 20 0 0"
+    ],
+    ans: 2,
+    exp: "Partially initialized: row 0 is {10,20,0}, row 1 is {30,40,0}. table[0][2]=0, table[1][1]=40. Output: 10 20 0 40." // 10 20 0 40
+  },
+  {
+    q: "What does the for loop display?\n\nconst int MAX = 10;\nint table[MAX][MAX];\n// read data into table\nfor(int r = 0; r < MAX; r++)\n    cout << table[r][MAX-1];",
+    opts: [
+      "Contents of the second to the last column",
+      "Contents of the last column",
+      "Contents of the last row",
+      "Contents of the entire table"
+    ],
+    ans: 1,
+    exp: "table[r][MAX-1] with MAX=10 means index 9, the last column. Loop over all rows prints last column contents." // last column
+  },
+  {
+    q: "What is the output?\n\nint table[2][3] = {\n  {50, 60},\n  {70, 80}\n};\ncout << table[0][3] << endl;\n\nA 2D array is stored in memory row by row:\n{50, 60, 0} {70, 80, 0}",
+    opts: [
+      "Unknown value (junk)",
+      "70",
+      "The code does not compile",
+      "0"
+    ],
+    ans: 1,
+    exp: "Row-major storage: {50,60,0,70,80,0}. Index [0][3] = element at offset 3 = 70." // 70
+  },
+  {
+    q: "Which one of the following declarations matches the function call?\n\nconst int MAX = 10;\nint table[MAX][MAX];\nfor(int r = 0; r < MAX; r++) {\n    displayRow(table[r]);\n}",
+    opts: [
+      "void displayRow(int list[]);",
+      "void displayRow( );",
+      "void displayRow(int table[][MAX]);",
+      "void displayRow(table);"
+    ],
+    ans: 0,
+    exp: "table[r] passes one row as a 1D array. Matching declaration: void displayRow(int list[])." // void displayRow(int list[])
+  },
+  // ===== STRUCTURES / STRUCTS QUESTIONS =====
+  {
+    q: "What type of value will myFunc() return for the given program?\n\nstruct Sample { int a; int b; };\nSample myFunc() {\n  Sample s;\n  cout << s.a;\n  return s;\n}",
+    opts: ["Sample", "float", "void", "int"],
+    ans: 0,
+    exp: "Return type is Sample because the function signature is \'Sample myFunc()\'. It creates and returns a Sample struct." // Sample
+  },
+  {
+    q: "Which of the following assigns a value to the hourlyWage member of employee[2]?",
+    opts: [
+      "None of these",
+      "employee2.hourlyWage = 7.50;",
+      "hourlyWage[2].employee = 29.75",
+      "employee[2].hourlyWage = 100.00;"
+    ],
+    ans: 3,
+    exp: "Array access with dot notation: employee[2].hourlyWage accesses the hourlyWage member of the third employee." // employee[2].hourlyWage = 100.00;
+  },
+  {
+    q: "A function ________ return a structure.",
+    opts: ["cannot possibly", "will always", "may not", "None of these", "may"],
+    ans: 4,
+    exp: "Functions CAN return structures in C++. It\'s allowed but not required — hence \'may\'." // may
+  },
+  {
+    q: "The __________ operator allows you to access structure members.",
+    opts: ["-", "&", "+", "*", ".", "="],
+    ans: 4,
+    exp: "The dot operator (.) accesses members of a structure variable: myStruct.member." // .
+  },
+  {
+    q: "If Circle is a structure tag, the statement:\n    Circle doSomething(Circle c2);\ncan be the header line for a function that ________.",
+    opts: [
+      "takes two Circle parameters and does something",
+      "determines and returns the area of a circle",
+      "None of these",
+      "takes a Circle structure as a parameter, does something, and returns a Circle structure",
+      "operates on a constant reference to a Circle structure"
+    ],
+    ans: 3,
+    exp: "The function takes Circle c2 (one Circle parameter) and returns Circle. So it takes a Circle and returns a Circle." // takes a Circle, returns a Circle
+  },
+  {
+    q: "Look at the following statement:\n\nbookList[2].publisher[3] = 't';\n\nThis statement ________.",
+    opts: [
+      "will store the character 't' in the fourth element of the publisher member of bookList[2]",
+      "is illegal in C++",
+      "will change the publisher's name of the second book in bookList to 't'",
+      "will ultimately result in a runtime error",
+      "None of these"
+    ],
+    ans: 0,
+    exp: "bookList[2] is the third book. .publisher is a string. [3] is the 4th character. Assigns \'t\' to the 4th character of publisher." // stores 't' in 4th element of publisher
+  },
+  {
+    q: "struct Stu { string name; int test[4]; };\nStu list[10];\n\nWhich statement assigns 99 to the second test in the first structure in list?",
+    opts: [
+      "test[1] = 99",
+      "list[0].test[1] = 99;",
+      "list[0].test = 99;",
+      "list.test[1] = 99;"
+    ],
+    ans: 1,
+    exp: "list[0] is the first structure. .test[1] is the second test (index 1). Assigns 99 correctly." // list[0].test[1] = 99;
+  },
+  {
+    q: "The Date structure has fields: date, month, year.\nThe Time structure has fields: hour, minute, second.\n\nThe following code has an error. Why?\n\ncout << myDate.date << \"/\" << myDate.month << \"/\" << myDate.hour << endl;\ncout << myTime.second << \":\" << myTime.minute << \":\" << myTime.hour << endl;",
+    opts: [
+      "myDate cannot access variable hour",
+      "myDate cannot be assigned to myTime",
+      "Replace myDate with Date, and myTime with Time",
+      "myTime's fields are displayed backwards"
+    ],
+    ans: 0,
+    exp: "myDate is a Date struct — it has date, month, year fields. \'hour\' belongs to Time, not Date. myDate.hour is invalid." // myDate cannot access hour
+  },
+  {
+    q: "City list[10] = { {\"Cupertino\", 1955}, {\"San Jose\", 1977}, {\"San Francisco\", 1976}, {\"Santa Clara\", 1852} };\n\nWhat is the value of list[1].year?",
+    opts: ["1977", "1976", "none", "1955", "1852"],
+    ans: 0,
+    exp: "list[1] is the second element: {\"San Jose\", 1977}. So list[1].year = 1977." // 1977
+  },
+  {
+    q: "struct Book { string title; string author; string publisher; int year; double price; };\nBook list[16];\n\nWhich statement assigns 2023 to the last book in the list of 16 books?",
+    opts: [
+      "list[16].year = 2023;",
+      "Book.year = 2023;",
+      "list.year[15] = 2023;",
+      "year = 2023;",
+      "list[15].year = 2023;"
+    ],
+    ans: 4,
+    exp: "Array of 16 books uses indices 0-15. The last book is list[15]. list[15].year = 2023." // list[15].year = 2023;
+  },
+  {
+    q: "One of the lines in the following City structure declaration has an error:\n\nstruct City {\n    string city;    // 17\n    string state;   // 18\n    int year;       // 19\n    long population;// 20\n    double area;    // 21\n    int year;       // 22\n};",
+    opts: [
+      "There are no errors",
+      "Line 23",
+      "Line 15",
+      "Line 17",
+      "Line 18",
+      "Line 22"
+    ],
+    ans: 5,
+    exp: "Line 22 declares \'int year\' again, but line 19 already declared \'int year\'. Duplicate member name is an error." // Line 22 — duplicate int year
+  },
+  {
+    q: "struct Book { string title; string author; string publisher; int year; double price; };\nBook list[10];\n\nWhich statement assigns 2019 to the last book in the array named list?",
+    opts: [
+      "Book.year = 2019;",
+      "list[9].year = 2019;",
+      "list[10].year = 2019;",
+      "list.year[9] = 2019;",
+      "year = 2019;"
+    ],
+    ans: 1,
+    exp: "Array of 10 books uses indices 0-9. Last book is list[9]. list[9].year = 2019." // list[9].year = 2019;
+  },
+  {
+    q: "The __________ operator allows you to access structure members. (Set 2)",
+    opts: ["*", "&", "=", "."],
+    ans: 3,
+    exp: "The dot operator (.) accesses structure members." // .
+  },
+  {
+    q: "The variables declared inside the structure declaration are called _____.",
+    opts: ["values", "variables", "data members or fields", "components"],
+    ans: 2,
+    exp: "Variables inside a struct declaration are called data members (or fields). They define the data the struct holds." // data members or fields
+  },
+  {
+    q: "Given nested structs:\nstruct FullName { string last; string middle; string first; };\nstruct Stu { FullName name; double gpa; };\nStu leader;\n\nWhich statement assigns \"Ann\" to leader's first name?",
+    opts: [
+      "Stu.name.first = \"Ann\"",
+      "leader.name.first = \"Ann\";",
+      "leader.first = \"Ann\"",
+      "leader.FullName.first = \"Ann\";"
+    ],
+    ans: 1,
+    exp: "With nested structs: leader is a Stu, which has a FullName member called \'name\', which has a \'first\' field. Access: leader.name.first." // leader.name.first = "Ann";
+  },
+  {
+    q: "struct Stu { string name; int test[4]; };\nStu list[10];\n\nWhich statement assigns 99 to the second test in the first structure in list? (Set 2)",
+    opts: [
+      "test[1] = 99",
+      "list.test[1] = 99;",
+      "list[0].test[1] = 99;",
+      "list[0].test = 99;"
+    ],
+    ans: 2,
+    exp: "list[0] = first struct, .test[1] = second test. list[0].test[1] = 99." // list[0].test[1] = 99;
+  },
+  {
+    q: "What is the output?\n\nstruct Book { string title; int year; };\nint main() {\n  Book list[10] = { {\"One\", 2015}, {\"Two\", 2016}, {\"Three\", 2017} };\n  int i = 1;\n  cout << list[i].title;\n  i++;\n  cout << list[i].year;\n  return 0;\n}",
+    opts: ["Two2017", "Two2016", "One2016", "none", "Three2016", "One2015"],
+    ans: 0,
+    exp: "i starts at 1: list[1].title = \"Two\". Then i++ makes i=2: list[2].year = 2017. Output: Two2017." // Two2017
+  },
+  {
+    q: "Which one of the following statements is FALSE?",
+    opts: [
+      "A function may return a structure.",
+      "A structure has to be printed field by field.",
+      "A structure may be passed to a function by value.",
+      "A structure may be passed to a function by reference.",
+      "A structure has to be assigned to another structure field by field."
+    ],
+    ans: 4,
+    exp: "Structs CAN be assigned directly: s1 = s2 copies all fields. The statement \'must be assigned field by field\' is FALSE." // false — you CAN assign structs directly
+  },
+  {
+    q: "A(n) ________ is required after the closing brace of a structure declaration.",
+    opts: [",", ".", ":", ";", "nothing"],
+    ans: 3,
+    exp: "A semicolon (;) is required after the closing brace of a struct/class declaration. Common C++ syntax rule." // ;
+  },
+  {
+    q: "The getBook() function prompts the user to enter data about a new book. Which declarations are correct?\n\n// A\nBook getBook();\n// B\nvoid getBook(Book myBook);\n// C\nvoid getBook(Book &myBook);\n// D\nvoid getBook(const Book &myBook);",
+    opts: ["A and B", "All are wrong", "A and D", "A and C"],
+    ans: 3,
+    exp: "getBook() needs to either return a Book (option A) or modify one via reference (option C: Book &myBook). Pass by value (B) won\'t modify original. const ref (D) prevents modification." // A and C
+  },
+  {
+    q: "A classmate copies struct fields one by one:\ntemp.year = list[i].year;\ntemp.awards = list[i].awards;\ntemp.nominations = list[i].nominations;\ntemp.title = list[i].title;\n\nWhat is your opinion?",
+    opts: [
+      "The code is correct: it shouldn't be changed.",
+      "The code is incorrect. Replace with: temp = list[i];",
+      "The code is incorrect. Use: temp.year = list.year[i]; etc.",
+      "The code is correct, but could be reduced to: temp = list[i];"
+    ],
+    ans: 3,
+    exp: "The code is correct — it copies fields one by one. But it could be simplified to just temp = list[i]; since C++ allows direct struct assignment." // correct but reducible
+  },
+  {
+    q: "A classmate calculates avgScore:\nlist[i].avgScore = (list[i].quiz[0] + list[i].quiz[1] + list[i].quiz[2] + list[i].quiz[3] + list[i].quiz[4]) / 5;\n\nWhat is your opinion? (avgScore is double, quiz[] is int array)",
+    opts: [
+      "Write a for loop to add all quiz scores, then divide by 5.0.",
+      "Write a for loop to add all quiz scores, then divide by 5.",
+      "Misplaced \")\": it should be placed after 5.",
+      "It looks OK to me."
+    ],
+    ans: 0,
+    exp: "Integer division truncates decimals. Dividing by 5 (int) loses precision. Divide by 5.0 to get a double result. Use a loop for cleaner code." // divide by 5.0 for double result
+  },
+  {
+    q: "What is/are the error(s) in the following code?\n\nvoid insertSort(const Movie list[], int size) {\n    for (int curr = 1; curr < size; curr++) {\n        Movie temp = list[curr];\n        int walk = curr - 1;\n        ...",
+    opts: [
+      "Insertion sort begins with the first element (index 0): curr = 0;",
+      "Remove const: the array is being sorted (supposed to be changed)",
+      "There are no errors",
+      "size must be a reference parameter: add &: int &size"
+    ],
+    ans: 1,
+    exp: "The array is being sorted (modified), so it cannot be const. Remove const from the parameter." // Remove const
+  },
+  // ===== ARRAY INIT & CODE REVIEW =====
+  {
+    q: "What is the best way to initialize all elements in an array with 0?\n\nA. for (int i = 0; i < size; i++) searchCount[i] = 0;\nB. int searchCount[10] = {0};\nC. int searchCount[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};",
+    opts: ["C", "B", "A"],
+    ans: 1,
+    exp: "int searchCount[10] = {0} initializes ALL elements to 0 in one clean statement. Most concise and best practice." // B
+  },
+  {
+    q: "The statement that updates the counter has been misplaced in this code:\n\nLine 29: position = binarySearch(code, size, inputCode);\nLine 30: ++searchCount[position];\nLine 31: if(position == -1) {\nLine 32:     cout << inputCode << \" not found!\" << endl;\nLine 33: }\nLine 34-37: else { ... }\nLine 38: (end of else)\nLine 39: }\nLine 40: (after closing brace)\n\nMove the statement from line 30 to line ____?",
+    opts: ["33", "38", "40"],
+    ans: 1,
+    exp: "Line 30 increments searchCount[position] before checking if position is -1. If position is -1, this accesses invalid memory. Move to line 38 inside the else block." // 38 — inside else block, after confirming position != -1
+  },
+  {
+    q: "This code fragment could be simplified. Choose the best answer.\n\nLine 29: if (position == -1)\nLine 31:   cout << \"Airport code not found. Try Again?\" << endl;\nLine 32:   cin >> yesNo;\nLine 34: else\nLine 37:   cout << \"Would you like to look up another airport(Y or N)?\";\nLine 38:   cin >> yesNo;\nLine 39: }",
+    opts: [
+      "Lines 32 and 38 are the same: write cin >> yesNo; only once, on line 40",
+      "If it works don't fix it!",
+      "Lines 32 and 38 are the same: write cin >> yesNo; only once, on line 28"
+    ],
+    ans: 0,
+    exp: "Both if and else end with cin >> yesNo. Write it once after both blocks (line 40) to avoid duplication — DRY principle." // write once on line 40
+  },
+  // ===== POINTERS & DYNAMIC MEMORY — BATCH 1 (10) =====
+  {
+    q: "Given the following declaration:\nint *list[10];\n\nWhat is the type of list[2]?",
+    opts: ["array", "int *", "none", "int", "pointer"],
+    ans: 1,
+    exp: "int *list[10] is an array of 10 pointers to int. Each element (list[2]) is of type int*."
+  },
+  {
+    q: "Which statement properly frees the dynamically allocated array below?\n\nMusketeer* musketeers = new Musketeer[8];",
+    opts: ["musketeers* musketeers = delete musketeers;", "musketeers->delete;", "delete [] musketeers;", "delete musketeers;"],
+    ans: 2,
+    exp: "Arrays allocated with new[] must be freed with delete[]. delete [] musketeers is correct syntax."
+  },
+  {
+    q: "Which function/operator can be used to avoid a memory leak?",
+    opts: ["malloc", "free", "new", "delete"],
+    ans: 3,
+    exp: "delete releases heap memory, preventing memory leaks. malloc/free are C functions; new/delete are C++."
+  },
+  {
+    q: "A pointer is a(n) _____ that contains a _____.",
+    opts: ["class, constant value", "variable, memory address", "array, constant value", "constant, memory address"],
+    ans: 1,
+    exp: "A pointer is a variable (it can change) that stores a memory address (the location of another variable)."
+  },
+  {
+    q: "Which of the following statements allocates memory in the heap?",
+    opts: ["a = 10;", "a = new int;", "int a;", "int a = nullptr;"],
+    ans: 1,
+    exp: "new int dynamically allocates memory on the heap and returns its address. Regular declarations use the stack."
+  },
+  {
+    q: "Given:\nstruct Point3D { int x; int y; int z; };\nPoint3D *ptr = new Point3D;\n\nWhich expression properly uses the member access operator (->)?",
+    opts: ["x.ptr", "*ptr->x", "(*ptr).->x", "x->ptr", "ptr->x"],
+    ans: 4,
+    exp: "The arrow operator (->) accesses members through a pointer: ptr->x is equivalent to (*ptr).x."
+  },
+  {
+    q: "If heap memory starts at 32, what is the value of myAge at Position 1?\n\nint a = 10;\nint main() {\n  int b = 20;\n  int* myAge = nullptr;\n  myAge = new int;    // Position 1\n  *myAge = 30;\n  delete myAge;\n  return 0;\n}",
+    opts: ["32", "30", "nullptr", "not allocated"],
+    ans: 0,
+    exp: "At Position 1, myAge = new int allocates heap memory. The value of myAge is the heap address (32), not the value stored there."
+  },
+  {
+    q: "The createList() function has an error. Identify it.\n\nint *createList(int n) {\n  int *list;\n  list = new int[n];\n  for (int i = 0; i < n; i++)\n    list[i] = 100;\n  delete []list;\n}",
+    opts: [
+      "There's nothing wrong with this function.",
+      "Replace the last statement with return *list;",
+      "Replace the last statement with return list;",
+      "Replace the last statement with delete list;",
+      "Replace the last statement with delete list[];"
+    ],
+    ans: 2,
+    exp: "The function allocates memory and fills it, but then deletes it instead of returning it. Should be \'return list;\' to give the caller the array."
+  },
+  {
+    q: "What is the final value stored in myVar?\n\nint myInt, myVar;\nint* myRestaurant;\nint* myBill = nullptr;\n\nmyInt = 10;\nmyRestaurant = &myInt;\nmyVar = *myBill;\nmyVar = *myRestaurant + 10.5;",
+    opts: ["Runtime errors", "20.5", "Error: Syntax error", "10.5"],
+    ans: 0,
+    exp: "myVar = *myBill dereferences a nullptr, causing a runtime error (segmentation fault/crash). The program crashes before reaching the next line."
+  },
+  {
+    q: "What is the problem with the following main() function?\n\nint main() {\n  Movie *list;\n  int size;\n  string filename = \"movies.txt\";\n  list = readMoviesData(filename, size);\n  insertSort(list, size);\n  displayReport(list, size);\n  return 0;\n}",
+    opts: [
+      "Nothing wrong — memory released in displayReport()",
+      "No need to release memory — it's released when program ends.",
+      "Release memory to eliminate leak: delete [] list;"
+    ],
+    ans: 2,
+    exp: "Dynamic memory (new) must be freed (delete). Without delete [] list before return, the memory leaks."
+  },
+  // ===== POINTERS — SET 2 (10) =====
+  {
+    q: "int score = 75;\ncout << &score << endl;\n\nThe address of the variable score is displayed in __________.",
+    opts: ["decimal", "hexadecimal", "octal", "binary"],
+    ans: 1,
+    exp: "In C++, addresses are displayed in hexadecimal format (e.g., 0x7ffeefbebb2a). Hex is concise and converts easily to binary."
+  },
+  {
+    q: "Given:\nint numA, numB, numC;\nint *ptr;\n\nWrite a statement that makes ptr point to numB.",
+    opts: ["ptr = &numB;", "ptr = numB;", "*ptr = &numB;", "ptr = *numB;"],
+    ans: 0,
+    exp: "ptr = &numB assigns the address of numB to ptr. The & operator gets the address, and ptr stores addresses."
+  },
+  {
+    q: "Given:\nint score = 85;\nint *ptr; (ptr points to score)\n\nWrite a statement that uses ptr to add 10 to score.",
+    opts: ["ptr = 95;", "None", "*ptr = 95;", "*ptr += 10;", "ptr += 10;", "score = 95;"],
+    ans: 3,
+    exp: "*ptr += 10 dereferences ptr (accesses score) and adds 10. This is general — works regardless of score\'s current value."
+  },
+  {
+    q: "In the following code:\nresult = 10 / (*ptr);\n\n'*' represents the _____________.",
+    opts: ["multiplication operator", "block comment", "address operator", "dereference operator"],
+    ans: 3,
+    exp: "In this context, * is the dereference operator — it accesses the value at the address stored in ptr."
+  },
+  {
+    q: "int a = 10, b = 20, c;\nint *pa = &a, *pb = &b, *pc = &c;\n\n*pc = *pa * *pb;\ncout << *pa << \" \" << *pb << \" \" << *pc;\n\nWhat is the output?",
+    opts: ["10 20 junk", "10 20 200", "address of a, address of b and address of c", "10 20 30"],
+    ans: 1,
+    exp: "*pc = *pa * *pb means: value at pc = (value at pa) × (value at pb) = 10 × 20 = 200."
+  },
+  {
+    q: "int a = 10, b = 20;\nint *p = &a, *q;\nq = test(p, &b, *p, b);\n\nWhat is the test() function prototype?",
+    opts: [
+      "int *test(int *, int *, int, int);",
+      "int *test(int *, int *, int *, int);",
+      "int *test(int, int *, int *, int);",
+      "int test(int *, int *, int *, int);"
+    ],
+    ans: 0,
+    exp: "q is int* (return), p is int*, &b is int*, *p is int (dereferenced), b is int. Prototype: int *test(int *, int *, int, int)."
+  },
+  {
+    q: "int list[5] = {10, 20, 30, 40, 50};\nint *ptr = list + 2;\ncout << *ptr << \" \" << ptr[0] << \" \" << ptr[1] << \" \" << ptr[-1];\n\nWhat is the output?",
+    opts: [
+      "It is incorrect: -1 is not a valid index",
+      "20 20 30 10",
+      "30 30 40 20",
+      "30 30 20 40",
+      "40 40 50 20"
+    ],
+    ans: 2,
+    exp: "ptr = list + 2 points to index 2 (30). *ptr=30, ptr[0]=30, ptr[1]=40 (next element), ptr[-1]=20 (previous element)."
+  },
+  {
+    q: "The _____________ operator is used to release memory that was allocated with ________.",
+    opts: ["free, new", "delete, new", "free, allocate", "delete, allocate"],
+    ans: 1,
+    exp: "In C++, delete releases memory allocated with new. They are paired operators."
+  },
+  {
+    q: "This code dynamically allocates an array of n doubles. There's one error — how do you fix it?\n\nint n;\ndouble list;\ncin >> n;\nlist = new double[n];",
+    opts: ["double *list;", "list = new [n] double;", "list = new double[n - 1];", "*list = new double[n];"],
+    ans: 0,
+    exp: "The variable \'list\' is declared as double (not double*). To hold an address from new, it must be double *list."
+  },
+  {
+    q: "char *guess(char *s){\n  while (*s != '!')\n    s++;\n  return s - 1;\n}\n// In main():\nchar str[] = \"Pointer!\";\nchar *p;\np = guess(str);\ncout << *p << endl;\n\nWhat is the output?",
+    opts: ["address of the last character in str", "e", "'!'", "r"],
+    ans: 3,
+    exp: "guess() advances s until *s == \'!\'. \'Pointer!\' — s stops at \'!\', returns s-1 which points to \'r\'."
+  },
+  // ===== POINTERS — SET 3 (15) =====
+  {
+    q: "What is the output?\n\nchar s[20] = \"Pointer\";\nchar *ptr;\nptr = s + 4;\ncout << *ptr;",
+    opts: [
+      "'t', the character at index 4",
+      "The address of the character at index 4",
+      "'n', the character at index 3",
+      "The address of the character at index 3"
+    ],
+    ans: 0,
+    exp: "s + 4 points to index 4 of \"Pointer\" = \'t\'. *ptr dereferences to get the character \'t\'."
+  },
+  {
+    q: "What is the output?\n\ndouble list[10] = {10.2, 30.9, 20.4, 90.3, 40.1};\ndouble *ptr;\nptr = list + 1;\ncout << ptr;",
+    opts: [
+      "20.4",
+      "30.9",
+      "The address of the element at index 2",
+      "90.3",
+      "The address of the element at index 1"
+    ],
+    ans: 4,
+    exp: "ptr = list + 1 stores the address of index 1. cout << ptr prints the address (not the value), displayed as hexadecimal."
+  },
+  {
+    q: "Which code fragment(s) correctly dynamically allocate an int in C++?\n\nA: int *ptr; *ptr = new int;\nB: int *ptr; ptr = new int;\nC: int ptr; ptr = new int;\nD: int *ptr = new int;",
+    opts: ["A and C", "B and D", "C", "B", "A"],
+    ans: 1,
+    exp: "B: ptr = new int (pointer gets address). D: int *ptr = new int (declare and allocate in one line). Both are correct."
+  },
+  {
+    q: "Which code fragment(s) correctly dynamically allocate an array of 10 integers?\n\nA: int *ptr; ptr = new int[10];\nB: int ptr; ptr = new int[10];\nC: int *ptr = new int[10];\nD: int *ptr; *ptr = new int[10];",
+    opts: ["D", "A", "A and C", "B and D"],
+    ans: 2,
+    exp: "A: ptr = new int[10] and C: int *ptr = new int[10] both correctly allocate arrays. B and D have type errors."
+  },
+  {
+    q: "What operator do you use to dynamically allocate memory in C++?",
+    opts: ["new", "reserve", "delete", "allocate"],
+    ans: 0,
+    exp: "The \'new\' operator dynamically allocates memory on the heap in C++."
+  },
+  {
+    q: "What operator do you use to release dynamically allocated memory in C++?",
+    opts: ["recycle", "delete", "new", "release"],
+    ans: 1,
+    exp: "The \'delete\' operator releases dynamically allocated memory back to the system."
+  },
+  {
+    q: "Assume list contains {40, 50, 60, 70, 80}.\nptr points to the middle element (60).\n\ncout << ptr[1];\nWhat is the output?",
+    opts: ["70", "50", "60", "80"],
+    ans: 0,
+    exp: "ptr points to 60 (index 2). ptr[1] is the next element (index 3) = 70."
+  },
+  {
+    q: "Assume list contains {40, 50, 60, 70, 80}.\nptr points to the middle element (60).\n\ncout << ptr[-1];\nWhat is the output?",
+    opts: ["40", "60", "50", "70"],
+    ans: 2,
+    exp: "ptr points to 60 (index 2). ptr[-1] is the previous element (index 1) = 50."
+  },
+  {
+    q: "Which prototype matches the function call?\n\ndouble *ptr = new double;\n*ptr = 3.25;\nfun(ptr);",
+    opts: ["void fun(double *);", "double *fun(void);", "double fun(void);", "void fun(double);"],
+    ans: 0,
+    exp: "fun(ptr) passes a pointer. The function needs to accept double*. Prototype: void fun(double *)."
+  },
+  {
+    q: "Which prototype matches the function call?\n\ndouble *ptr = new double;\n*ptr = 3.25;\nfun(*ptr);",
+    opts: ["double *fun(void);", "double fun(void);", "void fun(double);", "void fun(double *);"],
+    ans: 2,
+    exp: "fun(*ptr) passes the dereferenced value (a double). The function needs to accept double. Prototype: void fun(double)."
+  },
+  {
+    q: "What is the difference between ptr and *ptr?\n\ndouble *ptr = new double;\ncout << ptr << endl;\ncout << *ptr << endl;",
+    opts: [
+      "*ptr is an address",
+      "ptr is an address; *ptr is the value stored at that address",
+      "ptr is a double",
+      "They are the same."
+    ],
+    ans: 1,
+    exp: "ptr holds a memory address. *ptr dereferences it to get the value stored at that address."
+  },
+  {
+    q: "What is the output?\n\nint *p = new int;\n*p = 10;\ncout << *p;",
+    opts: ["50", "Compiling errors.", "60", "10"],
+    ans: 3,
+    exp: "new int allocates memory, *p = 10 stores 10 there, cout << *p prints 10."
+  },
+  {
+    q: "What is the output?\n\nint *p = 50;\n*p += 10;\ncout << *p;",
+    opts: ["10", "60", "Compiling error.", "50"],
+    ans: 2,
+    exp: "int *p = 50 tries to assign an integer (50) to a pointer — type mismatch. This is a compiling error."
+  },
+  {
+    q: "How do you make ptr point to c?\n\nint a, b, c;\nint *ptr;",
+    opts: ["*ptr = &c;", "ptr = &c;", "&ptr = c;", "ptr = c;"],
+    ans: 1,
+    exp: "ptr = &c assigns the address of c to ptr. No dereference (*) needed on left, no dereference on right."
+  },
+  {
+    q: "What is the way addresses are normally shown in C++?",
+    opts: [
+      "A positive integer such as 2804578",
+      "A hexadecimal number, such as 0x7ffeefbebb2a",
+      "A binary number such as 110110101011",
+      "It is not possible to display an address in C++"
+    ],
+    ans: 1,
+    exp: "C++ displays addresses as hexadecimal numbers (e.g., 0x7ffeefbebb2a) by default."
+  },
+  // ===== POINTERS — SET 4 (5) =====
+  {
+    q: "Select the missing statement:\n\nint examScore;\nint *ptrExam;\n// ptrExam points to examScore\ncout << \"--> using the variable: \" << examScore << endl;\ncout << \"--> using the pointer: \" << ??? << endl;",
+    opts: [
+      "*ptrExam",
+      "&examScore",
+      "ptrExam",
+      "&ptrExam"
+    ],
+    ans: 0,
+    exp: "*ptrExam dereferences the pointer to get the value of examScore. Equivalent to printing examScore directly."
+  },
+  {
+    q: "A project involves a large student database (23,104 students). Data must be sorted by name, ID, phone, gpa, and units. Why is creating 5 arrays with identical data in different orders a bad idea?",
+    opts: [
+      "The application uses too much memory.",
+      "Updating data takes more time (same change performed 5 times).",
+      "All of these"
+    ],
+    ans: 2,
+    exp: "5 separate sorted arrays means 5× the memory AND any data update must be applied to all 5 copies — both problems."
+  },
+  {
+    q: "An application needs data sorted by name and gpa while preserving original order. If you don't know pointers, what alternative do you have?\n\nStu list[25000] = { {\"Bob\", 3.5}, {\"Tina\", 3.8}, {\"Andrew\", 3.2} };",
+    opts: [
+      "Use arrays of indices:\nint nameIndex[] = {2, 0, 1};\nint gpaIndex[] = {1, 0, 2};",
+      "Create copies of the original array sorted differently",
+      "There's no equivalent solution: pointers are the best!"
+    ],
+    ans: 0,
+    exp: "Arrays of indices store the sort order without duplicating data. nameIndex = {2,0,1} means sorted order is list[2], list[0], list[1]."
+  },
+  {
+    q: "What is the problem with this main() function?\n\nint main() {\n  SAM *list;\n  SAM *pCopy;\n  int size;\n  list = readSamData(filename, size);\n  pCopy = createCopyArray(list, size);\n  insertSort(pCopy, size);\n  displayReport(pCopy, list, size);\n  return 0;\n}",
+    opts: [
+      "No need to release memory — released when program ends.",
+      "Nothing wrong — memory released in displayReport()",
+      "Release memory: delete [] list; delete [] pCopy;"
+    ],
+    ans: 2,
+    exp: "Two dynamically allocated arrays (list and pCopy) need delete[] for each before program ends to prevent memory leaks."
+  },
+  {
+    q: "Which one of the following functions is the insertion sort function?",
+    opts: [
+      "void sort(double ary[], int size) {\n  for (int wall = 0; wall < size - 1; wall++) {\n    int s = wall;\n    for (int curr = wall + 1; curr < size; curr++) {\n      if (ary[curr] < ary[s]) s = curr;\n    }\n    double temp = ary[wall];\n    ary[wall] = ary[s];\n    ary[s] = temp;\n  }\n}",
+      "void sort(double ary[], int size) {\n  for (int curr = 1; curr < size; curr++) {\n    double temp = ary[curr];\n    int walk = curr - 1;\n    while (walk >= 0 && temp < ary[walk]) {\n      ary[walk + 1] = ary[walk];\n      walk--;\n    }\n    ary[walk + 1] = temp;\n  }\n}",
+      "void sort(double ary[], int size) {\n  for (int curr = 0; curr < size - 1; curr++) {\n    for (int walk = 0; walk < size; walk++) {\n      if (ary[walk] > ary[curr]) {\n        double temp = ary[curr];\n        ary[curr] = ary[walk];\n        ary[walk] = temp;\n      }\n    }\n  }\n}"
+    ],
+    ans: 1,
+    exp: "Insertion sort: starts at index 1, saves current element in temp, walks backward shifting larger elements, places temp. The second option matches this pattern."
+  },
+  // ===== MIDTERM EXAM QUESTIONS (33 MCQ) =====
+  {
+    q: "The Selection Sort algorithm ______ elements in a list, comparing their values to sort.",
+    opts: ["searches", "deletes", "shifts", "appends", "swaps"],
+    ans: 4,
+    exp: "Selection sort works by repeatedly finding the minimum/maximum and swapping it into position."
+  },
+  {
+    q: "Given a list of numbers {17, 3, 44, 6, 9}, identify the list after sorting in ascending order. (Midterm)",
+    opts: ["{9, 6, 44, 3, 17}", "{44, 17, 9, 6, 3}", "{3, 6, 9, 17, 44}", "{17, 3, 44, 6, 9}"],
+    ans: 2,
+    exp: "Ascending order: smallest to largest. 3 < 6 < 9 < 17 < 44."
+  },
+  {
+    q: "After 5 passes of Insertion Sort, the array is:\n12, 23, 34, 42, 55, 61, 18, 10, 25\nShow contents after one more pass. (Midterm)",
+    opts: [
+      "The array does not change",
+      "The array is sorted: 10, 12, 18, 23, 25, 34, 42, 55, 61",
+      "10, 12, 23, 34, 42, 55, 61, 18, 25",
+      "12, 18, 23, 34, 42, 55, 61, 10, 25",
+      "12, 23, 25, 34, 42, 55, 61, 18, 10"
+    ],
+    ans: 3,
+    exp: "After 5 passes, indices 0-5 are sorted. Pass 6 inserts 18 between 12 and 23: 12, 18, 23, 34, 42, 55, 61, 10, 25."
+  },
+  {
+    q: "Identify the sorted list for the following array:\n{ADRIAN, ABBEY, ADRIA, ABBIE}",
+    opts: [
+      "{ABBIE, ABBEY, ADRIAN, ADRIA}",
+      "{ABBEY, ABBIE, ADRIA, ADRIAN}",
+      "{ABBIE, ABBEY, ADRIA, ADRIAN}",
+      "{ABBEY, ABBIE, ADRIAN, ADRIA}"
+    ],
+    ans: 1,
+    exp: "Alphabetical: ABBEY < ABBIE (E < I at position 3), then ADRIA < ADRIAN. Result: ABBEY, ABBIE, ADRIA, ADRIAN."
+  },
+  {
+    q: "When an array is sorted from highest to lowest, it is said to be in ________ order. (Midterm)",
+    opts: ["forward", "ascending", "descending", "sequential", "reverse"],
+    ans: 2,
+    exp: "Descending = highest to lowest. Ascending = lowest to highest."
+  },
+  {
+    q: "Which one of the following calls for the binary search algorithm is correct? (Midterm)\n\nint binSearch(const int list[], int size, int target);\nint a[] = {10,20,30,40,50,60,70,80}; int size=8, target=65, pos;",
+    opts: [
+      "pos = binSearch(a, 8);",
+      "pos = binSearch(a, size, target);",
+      "binSearch(a, size, target);",
+      "pos = binSearch(const int list[], int size, int target);",
+      "pos = binSearch(a, target, size);"
+    ],
+    ans: 1,
+    exp: "Function call must match signature: pass array name, size, target in order. Assign return value to pos."
+  },
+  {
+    q: "What is wrong with the following code fragment?\n\nint binarySearch(const double ary[], int size, int target);\nint main() {\n  double list[100] = {4, 6, 8, 8, 8, 8, 8, 11, 12, 5};\n  int length = 10;\n  int target = 11;\n  int index;\n  index = binarySearch(list, length, target);\n}",
+    opts: [
+      "list is not sorted",
+      "Call for binary search is incorrect: list needs []",
+      "Binary search declaration should not include \"const\"",
+      "Parameters should be ary, size (target is OK)"
+    ],
+    ans: 0,
+    exp: "Binary search requires sorted data. The array {4,6,8,8,8,8,8,11,12,5} is NOT sorted (5 at the end). List is not sorted."
+  },
+  {
+    q: "Using Binary Search, which elements are compared to target = 50? (Midterm)\n12, 23, 34, 42, 55, 61, 78, 80, 85, 93, 97, 99",
+    opts: ["61, 34, 42, 55", "5, 2, 3, 4", "5, 2, 4, 3", "78, 42, 61, 55", "61, 34, 55, 42"],
+    ans: 0,
+    exp: "Binary search: mid=61, 50<61 go left. mid=34, 50>34 go right. mid=42, 50>42 go right. mid=55, 50<55. Elements: 61, 34, 42, 55."
+  },
+  {
+    q: "How many elements are in the following table? (Midterm)\nint scores[10][4];",
+    opts: ["9 × 3 = 27", "14", "10 × 4 = 40", "10", "4"],
+    ans: 2,
+    exp: "10 rows × 4 columns = 40 elements."
+  },
+  {
+    q: "A two-dimensional array can be thought of as an array of one-dimensional arrays. (Midterm)",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "True. A 2D array is an array of 1D arrays — each row is a 1D array."
+  },
+  {
+    q: "How many elements are in the array?\nint userVals[2][4];",
+    opts: ["6", "8", "2", "4"],
+    ans: 1,
+    exp: "2 rows × 4 columns = 8 elements."
+  },
+  {
+    q: "How many elements are in the following 3D array? (Midterm)\nint scores[10][5][2];",
+    opts: ["10", "5", "1000", "100"],
+    ans: 3,
+    exp: "10 × 5 × 2 = 100 elements."
+  },
+  {
+    q: "Which declaration matches the function call displayRow(table[r])? (Midterm)\nconst int MAX = 10;\nint table[MAX][MAX];",
+    opts: [
+      "void displayRow(int list[]);",
+      "void displayRow(int table[][MAX]);",
+      "void displayRow(table);",
+      "void displayRow();"
+    ],
+    ans: 0,
+    exp: "table[r] passes a single row (1D array). Parameter: void displayRow(int list[])."
+  },
+  {
+    q: "Which test/statement finds the minimum value in a 2D array? (Midterm)\nint userVals[NUM_ROWS][NUM_COLS];\nint minVal = userVals[0][0];",
+    opts: [
+      "userVals[i] < minVal / minVal = userVals[i]",
+      "userVals[i][j] > minVal / minVal = userVals[i][j]",
+      "userVals[i][j] < minVal / minVal = userVals[i][j]",
+      "userVals[j] < minVal / minVal = userVals[j]"
+    ],
+    ans: 2,
+    exp: "For minimum: check if element < current min. Need [i][j] for 2D indexing."
+  },
+  {
+    q: "What does the following code display? (Midterm)\n\nconst int MAX = 10;\nint table[MAX][MAX];\nfor (int c = 0; c < MAX; c++) {\n  for (int r = 0; r < MAX; r++)\n    cout << table[r][c] << \" \";\n  cout << endl;\n}",
+    opts: ["Half of the table", "The entire table column by column", "The entire table", "The entire table row by row"],
+    ans: 1,
+    exp: "Outer loop c, inner loop r: prints all rows for each column = column by column."
+  },
+  {
+    q: "A function ________ return a structure. (Midterm)",
+    opts: ["None of these", "may not", "will always", "may", "cannot possibly"],
+    ans: 3,
+    exp: "Functions in C++ MAY return structures. It\'s permitted, not required."
+  },
+  {
+    q: "Given the structure below, declare a struct variable called myDate.\n\nstruct Date {\n  int x;\n  int y;\n};",
+    opts: ["Struct myDate Date;", "Date myDate;", "Struct myDate;", "Struct Date myDate;"],
+    ans: 1,
+    exp: "To declare a struct variable: TypeName variableName; → Date myDate; No \'Struct\' keyword needed."
+  },
+  {
+    q: "What type of value will myFunc() return? (Midterm)\n\nstruct Sample { int a; int b; };\nSample myFunc() {\n  Sample s;\n  cout << s.a;\n  return s;\n}",
+    opts: ["void", "Sample", "float", "int"],
+    ans: 1,
+    exp: "Function returns Sample type (declared before the function name). Returns a Sample struct."
+  },
+  {
+    q: "The __________ operator allows you to access structure members. (Midterm)",
+    opts: [".", "-", "+", "*", "=", "&"],
+    ans: 0,
+    exp: "The dot operator (.) accesses structure members: variable.member."
+  },
+  {
+    q: "bookList[2].publisher[3] = 't';\nThis statement ________. (Midterm)",
+    opts: [
+      "None of these",
+      "is illegal in C++",
+      "will ultimately result in a runtime error",
+      "will store 't' in the fourth element of the publisher member of bookList[2]",
+      "will change the publisher's name of the second book to 't'"
+    ],
+    ans: 3,
+    exp: "publisher is a string (char array). [3] accesses the 4th character. Assigns \'t\' there."
+  },
+  {
+    q: "What is the output?\n\nstruct Sum { int a; int b; };\nvoid Display(Sum obj) {\n  obj.a = obj.a + 5;\n  obj.b = obj.b + 10;\n  cout << obj.a << \" \" << obj.b << \" Sum = \" << obj.a + obj.b << endl;\n}\n// In main():\nSum point = {10, 20};\nDisplay(point);",
+    opts: [
+      "Error: Struct incorrectly initialized",
+      "15 30 Sum = 45",
+      "10 20 Sum = 30",
+      "5 10 Sum = 15"
+    ],
+    ans: 1,
+    exp: "Pass by value: Display gets a COPY of point. Changes inside don\'t affect original. obj.a=15, obj.b=30, sum=45."
+  },
+  {
+    q: "The getBook() function prompts user to enter data about a new book. Select the correct declarations (one or more).\n\nA: Book getBook(void);\nB: All others are incorrect\nC: void getBook(const Book &myBook);\nD: void getBook(Book myBook);\nE: void getBook(Book &myBook);",
+    opts: [
+      "A and E",
+      "All are incorrect",
+      "A and C",
+      "A and D"
+    ],
+    ans: 0,
+    exp: "getBook() can return a Book (A) or take Book& to modify it (E/F). The correct options allow getting user input into the book."
+  },
+  {
+    q: "struct Stu { string name; int test[4]; };\nStu list[10];\n\nWhich assigns 99 to the second test in the first structure? (Midterm)",
+    opts: ["list.test[1] = 99;", "test[1] = 99", "list[0].test = 99;", "list[0].test[1] = 99;"],
+    ans: 3,
+    exp: "list[0] is the first struct. .test[1] is the second test element. Correct indexing."
+  },
+  {
+    q: "What is the output? (Midterm — Book struct with title and year)\n\nBook list[10] = { {\"One\",2015}, {\"Two\",2016}, {\"Three\",2017} };\nint i = 1;\ncout << list[i].title;\ni++;\ncout << list[i].year;",
+    opts: ["One2016", "Two2016", "none", "Three2016", "One2015", "Two2017"],
+    ans: 5,
+    exp: "i=1: list[1].title=\"Two\". i++→i=2: list[2].year=2017. Output: Two2017."
+  },
+  {
+    q: "struct Book { string title; string author; string publisher; int year; double price; };\nBook list[10];\n\nWhich assigns 2023 to the last book? (Midterm)",
+    opts: ["list[10].year = 2023;", "list.year[9] = 2023;", "Book.year = 2023;", "year = 2023;", "list[9].year = 2023;"],
+    ans: 4,
+    exp: "list has 10 elements (indices 0-9). Last book is list[9]. list[9].year = 2023."
+  },
+  {
+    q: "Date has fields: date, month, year. Time has fields: hour, minute, second.\nCode uses myDate.hour — why is this an error? (Midterm)",
+    opts: [
+      "Replace myDate with Date, myTime with Time",
+      "myTime's fields are displayed backwards",
+      "myDate cannot be assigned to myTime",
+      "myDate cannot access variable hour"
+    ],
+    ans: 3,
+    exp: "myDate has fields date, month, year. \'hour\' is a Time field. myDate cannot access hour."
+  },
+  {
+    q: "What line assigns a char variable outputGames with the value gamesPointer points to?\n\nchar userGames = 'B';\nchar* gamesPointer;",
+    opts: [
+      "outputGames = *gamesPointer;",
+      "someChar = &gamesPointer;",
+      "outputGames = gamesPointer;",
+      "gamesPointer = outputGames;"
+    ],
+    ans: 0,
+    exp: "outputGames = *gamesPointer dereferences the pointer to get the char value it points to."
+  },
+  {
+    q: "int *list[10];\nWhat is the type of list[2]? (Midterm)",
+    opts: ["pointer", "array", "int *", "int", "none"],
+    ans: 2,
+    exp: "int *list[10] is an array of int pointers. list[2] is one element = int*."
+  },
+  {
+    q: "A pointer is a(n) _____ that contains a _____. (Midterm)",
+    opts: ["constant, memory address", "class, constant value", "variable, memory address", "array, constant value"],
+    ans: 2,
+    exp: "A pointer is a variable (can be reassigned) containing a memory address."
+  },
+  {
+    q: "Which of these is a dynamically allocated array?",
+    opts: [
+      "An array whose address can change during compile time",
+      "An array whose size can change during runtime",
+      "An array whose address can change during runtime",
+      "An array whose size can change during compile time"
+    ],
+    ans: 1,
+    exp: "A dynamically allocated array has its size determined at runtime using new[]. The size can vary per execution."
+  },
+  {
+    q: "Assume dPtr is a pointer to double. Which statement dynamically allocates an array of 250 doubles and stores its address in dPtr?",
+    opts: ["dPtr = new double[250];", "*dPtr = new double[250];", "*dPtr = new [250]double;", "dPtr = new [250]double;"],
+    ans: 0,
+    exp: "dPtr = new double[250] allocates 250 doubles and stores the address in dPtr. No * before dPtr."
+  },
+  {
+    q: "Select the equivalent function definition that replaces the reference parameter with a pointer.\n\nvoid readNumber(int &n) {\n  cout << \"Enter an integer: \";\n  cin >> n;\n}",
+    opts: [
+      "void readNumber(int *n) { cout << \"Enter an integer: \"; cin >> *n; }",
+      "void readNumber(int *n) { cout << \"Enter an integer: \"; cin >> &n; }",
+      "void readNumber(int *n) { cout << \"Enter an integer: \"; cin >> n; }",
+      "void readNumber(int *n) { n = new int; cout << \"Enter an integer: \"; cin >> *n; }"
+    ],
+    ans: 0,
+    exp: "Reference int &n becomes pointer int *n. Where n was used, use *n to dereference. cin >> *n reads into the pointed-to variable."
+  },
+  {
+    q: "What is the ending value of myInt?\n\nint myInt;\nint* myScore;\nint myVar;\n\nmyInt = 20;\nmyScore = &myInt;\nmyVar = 30;\nmyVar = *myScore;\n*myScore = 10;\nmyVar = 40;\nmyVar = *myScore;",
+    opts: ["10", "30", "20", "40"],
+    ans: 0,
+    exp: "*myScore = 10 changes myInt to 10 (since myScore points to myInt). Final myVar = *myScore = 10, but myInt = 10."
+  },
+  // ===== C-STRINGS & STRING CLASS =====
+  {
+    q: "The delimiter in a C string is",
+    opts: ["'\\n'", "'\\0'", "NULL", "0"],
+    ans: 1,
+    exp: "\'\0\' (null character) marks the end of a C-string. It\'s the sentinel value that string functions use to find the end."
+  },
+  {
+    q: "The _____________ C-string manipulation function returns the number of characters in the C-string excluding the null character.",
+    opts: ["strcat", "strcmp", "strlen", "strcpy", "strsize"],
+    ans: 2,
+    exp: "strlen = string length. Returns character count excluding the null terminator."
+  },
+  {
+    q: "The ____________ C-string manipulation function adds a C-string to the end of another C-string.",
+    opts: ["strchr", "stradd", "strcpy", "strcat", "strcmp"],
+    ans: 3,
+    exp: "strcat = string concatenation. Appends one C-string to the end of another."
+  },
+  {
+    q: "The _____________ C-string manipulation function(s) determine if a character is contained in a C-string.",
+    opts: ["strcpy, strcat", "strget, strchar", "strchr, strrchr", "strcmp, strstr", "strstr, strchr"],
+    ans: 2,
+    exp: "strchr searches left-to-right, strrchr searches right-to-left for a character in a C-string."
+  },
+  {
+    q: "Which determines if the contents of s1 are the same as s2? (s1 and s2 are C-strings)",
+    opts: ["if (strcmp(s1, s2) > 0)", "if (s1 == s2)", "if (strcmp(s1, s2) == 0)", "if (strcmp(s1, s2) < 0)"],
+    ans: 2,
+    exp: "strcmp compares two C-strings. Returns 0 if equal. Using == compares addresses, not contents!"
+  },
+  {
+    q: "_____________ appends str to mystring.\nstr can be a string object or character array.",
+    opts: ["mystring + str;", "mystring.assign(str)", "strcat(mystring, str);", "mystring.append(str);"],
+    ans: 3,
+    exp: "append() is the string class method to add to the end. strcat is for C-strings, not string objects."
+  },
+  {
+    q: "__________ is similar to the C-string compare function: it compares mystring and str.\nstr can be a string object or a character array.",
+    opts: [
+      "if (mystring = str)",
+      "if (mystring.compare(str) == 0)",
+      "if (mystring.compare(2, 5, str) == 0)",
+      "if (str.compare(mystring) == 0)"
+    ],
+    ans: 1,
+    exp: "compare() returns 0 when strings are equal, just like strcmp for C-strings."
+  },
+  {
+    q: "____________ and _____________ return the length of the string in mystring.",
+    opts: [
+      "mystring.length(); mystring.capacity();",
+      "mystring.capacity(); mystring.size();",
+      "mystring.length(); mystring.size();",
+      "mystring.length(); mystring.resize();"
+    ],
+    ans: 2,
+    exp: "Both .length() and .size() return the same value — the number of characters in the string."
+  },
+  {
+    q: "__________ assigns str to mystring.\nstr can be a string object or character array.",
+    opts: ["str = mystring;", "str.assign(mystring);", "mystring.copy(str);", "mystring.assign(str);"],
+    ans: 3,
+    exp: "assign() copies str into mystring. Equivalent to mystring = str."
+  },
+  {
+    q: "_____________ must be included when working with C-string manipulation functions.\n_____________ must be included when working with string class member functions.",
+    opts: ["<cstring>", "<string>", "<cstring> and <string>", "none", "<cstdlib> and <string>"],
+    ans: 2,
+    exp: "C-string functions (strlen, strcmp, etc.) need <cstring>. String class methods need <string>. Both needed = <cstring> and <string>."
+  },
+  {
+    q: "The programmer expected myString2 to contain \"Francisco\" but instead it's blank. Why?\n\ncout << \"User input:\" << endl;\ncin >> myString1;\ngetline(cin, myString2);\n// User input: San\\nFrancisco",
+    opts: [
+      "The getline ignores a starting newline.",
+      "The cin leaves the newline character in the input.",
+      "The getline() statement uses incorrect syntax.",
+      "The cin gets both San and Francisco, leaving nothing for the getline."
+    ],
+    ans: 1,
+    exp: "cin >> stops at whitespace and leaves the newline in the buffer. getline then reads that newline as an empty line."
+  },
+  {
+    q: "Which is true for the following code?\n\nchar userText[10];\nuserText[0]='B'; userText[1]='o'; userText[2]='o'; userText[3]='k'; userText[4]='\\0';\n...\nuserText[3] = 't';",
+    opts: [
+      "Printing userText will work fine because the new string is 4 characters and the array size is 10.",
+      "The first five characters of userText are Bookt.",
+      "The first four characters of userText are Book.",
+      "The compiler generates an error because element 3 can't be overwritten."
+    ],
+    ans: 0,
+    exp: "userText[3] = \'t\' changes \'k\' to \'t\'. The null terminator at [4] stays. String becomes \"Boot\" — valid because size 10 > length 4."
+  },
+  {
+    q: "Given string str1 and string str2, which expression is true?\n\nstr1 = \"Hi\";\nstr2 = \"Hello\";",
+    opts: ["str1 < str2", "str1 <= str2", "(Comparison not possible)", "str1 > str2"],
+    ans: 3,
+    exp: "String comparison is lexicographic. \'Hi\' vs \'Hello\': first chars equal (\'H\'). Second: \'i\' > \'e\'. So str1 > str2."
+  },
+  {
+    q: "Which character array declaration is appropriate?",
+    opts: [
+      "char name[5] = \"Alexa\";",
+      "char name[5] = \"Alexander\";",
+      "char name[5] = \"Alex\";",
+      "char name[5] = \"Alexandria\";"
+    ],
+    ans: 2,
+    exp: "char name[5] needs room for characters + \'\0\'. \"Alex\" = 4 chars + null = 5 bytes. Fits exactly in size 5."
+  },
+  {
+    q: "What is the ending value of myStr?\n\nchar myStr[5] = \"Hi\";\nstrcpy(myStr, \"Hey\");",
+    opts: ["HeyHi", "Hey", "HiHey", "Hi"],
+    ans: 1,
+    exp: "strcpy replaces the entire destination string. myStr becomes \"Hey\" (overwrites \"Hi\")."
+  },
+  {
+    q: "Which statement appends an exclamation point at the end of myStr?\n\nchar myStr[10] = \"Yay\";",
+    opts: ["strcat(myStr, '!');", "strncpy(myStr, \"!\", 2);", "strcat(myStr, \"!\");", "strcpy(myStr, \"!\");"],
+    ans: 2,
+    exp: "strcat(myStr, \"!\") concatenates \"!\" to the end. Must use double quotes (string literal), not single quotes (char)."
+  },
+  {
+    q: "Which statement appends an exclamation point at the end of myStr? (Set 2)\n\nchar myStr[10] = \"Yay\";",
+    opts: ["strcat(myStr, '!');", "strncpy(myStr, \"!\", 2);", "strcat(myStr, \"!\");", "strcpy(myStr, \"!\");"],
+    ans: 2,
+    exp: "strcat(myStr, \"!\") appends \"!\" to the end. strcat requires a C-string (double quotes), not a char (single quotes)."
+  },
+  {
+    q: "What is the output?\n\nconst int MAX_LEN = 10;\nchar userStr[MAX_LEN] = \"PASS123\";\nfor (int i = 0; userStr[i] != '\\0'; ++i) {\n  userStr[i] = tolower(userStr[i]);\n}",
+    opts: ["PASS123", "pass123", "Pass123", "Error: digit cannot be converted to lowercase"],
+    ans: 1,
+    exp: "tolower() on digits has no effect — they pass through unchanged. Letters become lowercase. Result: pass123."
+  },
+  {
+    q: "Which function call passes a string myStr to the given function?\n\nvoid test(char modString[]) {\n  for (int i = 0; modString[i] != '\\0'; i++) {\n    if (modString[i] == '.') modString[i] = '!';\n  }\n}",
+    opts: ["test(char myStr[]);", "test(myStr[]);", "test(char myStr[strlen(myStr)]);", "test(myStr);"],
+    ans: 3,
+    exp: "Pass array name directly: test(myStr). No types, no brackets, no strlen in the call."
+  },
+  {
+    q: "The strToUpper() function converts all characters to upper case. Select the most appropriate version.\n\nchar userName[32] = \"Ada Lovelace\";\nstrToUpper(userName);",
+    opts: [
+      "Loop with int len = strlen(s); i < len",
+      "strcpy(s, \"ADA LOVELACE\");",
+      "Loop with i < 32",
+      "Loop with i < strlen(s) in condition (called each iteration)",
+      "Loop with s[i] != '\\0'"
+    ],
+    ans: 4,
+    exp: "Using s[i] != \'\0\' as the loop condition is efficient — no function call needed. Traverses until null terminator."
+  },
+  {
+    q: "The strToUpper() function converts all characters in a C-string to upper case. What function(s) is/are the most efficient and elegant?\n\nint main() {\n  char userName[15] = \"Alan Turing\";\n  strToUpper(userName);\n  return 0;\n}\n\nNote: multiple answers are possible.",
+    opts: [
+      "A and D:\n\nvoid strToUpper(char *s) {\n  for ( ; *s != '\\0'; s++)\n    *s = toupper(*s);\n}\n\nvoid strToUpper(char s[]) {\n  for (int i = 0; s[i] != '\\0'; i++)\n    s[i] = toupper(s[i]);\n}",
+      "B and D:\n\nvoid strToUpper(char s[]) {\n  int len = strlen(s);\n  for (int i = 0; i < len; i++)\n    s[i] = toupper(s[i]);\n}\n\nvoid strToUpper(char s[]) {\n  for (int i = 0; s[i] != '\\0'; i++)\n    s[i] = toupper(s[i]);\n}",
+      "B and E:\n\nvoid strToUpper(char s[]) {\n  int len = strlen(s);\n  for (int i = 0; i < len; i++)\n    s[i] = toupper(s[i]);\n}\n\nvoid strToUpper(char s[]) {\n  for (int i = 0; i < strlen(s); i++)\n    s[i] = toupper(s[i]);\n}",
+      "C and E:\n\nvoid strToUpper(char s[]) {\n  for (int i = 0; i < 15; i++)\n    s[i] = toupper(s[i]);\n}\n\nvoid strToUpper(char s[]) {\n  for (int i = 0; i < strlen(s); i++)\n    s[i] = toupper(s[i]);\n}"
+    ],
+    ans: 0,
+    exp: "A and D are most efficient and elegant. Both use '\\0' as the stop condition — no strlen() call needed. A uses pointer arithmetic (*s), D uses index (s[i]). B calls strlen once (OK but unnecessary). C hardcodes 15 (not reusable). E calls strlen every iteration (O(n²) — worst)."
+  },
+  {
+    q: "The countChars function determines how many times a given character appears in a string. What is the best prototype?\n\n",
+    opts: [
+      "int countChars(string userString, char &userChar);",
+      "void countChars(string userString, char userChar, int &counter);",
+      "int countChars(string userString, char userChar);",
+      "int countChars(string userString);"
+    ],
+    ans: 2,
+    exp: "countChars needs the string and char as input, returns int count. Clean prototype: int countChars(string, char)."
+  },
+  {
+    q: "Which commonly-used cctype function is the guess function similar to?\n\nbool guess(char myChar) {\n  return myChar >= 'a' && myChar <= 'z' || myChar >= 'A' && myChar <= 'Z';\n}",
+    opts: ["isalphanum()", "isupper()", "isalpha()", "islower()"],
+    ans: 2,
+    exp: "The function checks if a char is a letter (a-z or A-Z). This is exactly what isalpha() does."
+  },
+  // ===== OOP & CLASSES =====
+  {
+    q: "_______________ programming is centered around functions and procedures.",
+    opts: ["logical", "functional", "object oriented", "procedural"],
+    ans: 3,
+    exp: "Procedural programming organizes code around functions/procedures that operate on data."
+  },
+  {
+    q: "______________ programming is centered around objects.",
+    opts: ["procedural", "functional", "object oriented", "logical"],
+    ans: 2,
+    exp: "Object-oriented programming organizes code around objects that combine data and behavior."
+  },
+  {
+    q: "A(n) _________ is not a(n) _____________, but it is the description of a(n) _________.",
+    opts: [
+      "object, class, class",
+      "instance, class, class",
+      "class, object, object",
+      "structure, class, object"
+    ],
+    ans: 2,
+    exp: "A class is a blueprint/description — not an object itself, but it describes how to create objects."
+  },
+  {
+    q: "_____________ and _____________ are known as access specifiers.",
+    opts: ["mutator, accessor", "private, public", "getter, setter", "object, instance", "class, object"],
+    ans: 1,
+    exp: "private and public are access specifiers. They control which code can access class members."
+  },
+  {
+    q: "A class named House has an inline member function named getArea().\nWhich function header for getArea() is correct?",
+    opts: [
+      "double getArea::House() const",
+      "double House:getArea() const",
+      "double House::getArea() const",
+      "double getArea() const",
+      "House::double getArea() const"
+    ],
+    ans: 2,
+    exp: "For out-of-class definition: ReturnType ClassName::FunctionName(). Double colon (::) is the scope resolution operator."
+  },
+  {
+    q: "An object's private member variables are accessed from outside the object by",
+    opts: ["any function", "the scope resolution operator", "the dot operator", "public member functions"],
+    ans: 3,
+    exp: "Private members can\'t be accessed directly from outside. Public member functions (getters/setters) provide controlled access."
+  },
+  {
+    q: "If myHouse is an instance of the House class which has a void setPrice(double) function, which statement properly calls it?",
+    opts: [
+      "House.myHouse.setPrice(1.2);",
+      "myHouse:setPrice(1.2);",
+      "House::setPrice(1.2);",
+      "myHouse.setPrice(1.2);"
+    ],
+    ans: 3,
+    exp: "Use the dot operator on the object: myHouse.setPrice(1.2). Not the class name, not single colon."
+  },
+  {
+    q: "A member function that is never declared with a return data type and can never have arguments is",
+    opts: [
+      "the destructor",
+      "neither the constructor nor the destructor",
+      "both the constructor and the destructor",
+      "the constructor"
+    ],
+    ans: 0,
+    exp: "Destructors have no return type (not even void) and no parameters. Constructors have no return type but CAN have parameters."
+  },
+  {
+    q: "A constructor that requires no arguments is called",
+    opts: ["an overloaded constructor", "a null constructor", "a default constructor", "a void constructor"],
+    ans: 2,
+    exp: "A default constructor takes no arguments. It\'s called when you create an object without passing values."
+  },
+  {
+    q: "House myHouse;\nHouse *ptr;\nptr = new House;\n\nWhich statement is INCORRECT?",
+    opts: [
+      "price = (*ptr).getPrice()",
+      "price = myHouse.getPrice();",
+      "price = ptr.getPrice()",
+      "price = ptr->getPrice();"
+    ],
+    ans: 2,
+    exp: "ptr is a pointer — use -> or (*ptr). to access members. ptr.getPrice() is invalid syntax for pointers."
+  },
+  {
+    q: "To copy each member of one object to its counterpart in the other object ___",
+    opts: [
+      "use the assignment operator for each data member:\nob1.setA(ob2.getA()); ob1.setB(ob2.getB());",
+      "use a third object to store intermediate results.",
+      "we must define a special member function.",
+      "use the assignment operator: ob1 = ob2;"
+    ],
+    ans: 3,
+    exp: "C++ allows direct struct/object assignment: ob1 = ob2 copies all members automatically."
+  },
+  {
+    q: "The __________ is passed as a hidden argument to all nonstatic member functions.",
+    opts: ["reference parameter", "value parameter", "\"this\" pointer", "NULL pointer", "object"],
+    ans: 2,
+    exp: "The \'this\' pointer is implicitly passed to every nonstatic member function, pointing to the calling object."
+  },
+  {
+    q: "Assume there's a class named Tree. Select the prototype for a member function that overloads the = operator.",
+    opts: [
+      "Tree operator=(const Tree right);",
+      "void operator=(const Tree left, const Tree &right);",
+      "void operator=(const Tree right);",
+      "Tree operator=(const Tree &right);"
+    ],
+    ans: 3,
+    exp: "Overloaded = should take const reference (efficient, no copy) and return Tree (for chaining a = b = c)."
+  },
+  {
+    q: "Assume oak and elm are instances of Tree, which overloaded =. Select the statement equivalent to:\noak = elm;",
+    opts: [
+      "oak.operator=elm;",
+      "elm.operator=oak;",
+      "operator=(oak, elm);",
+      "elm.operator=(oak);",
+      "oak.operator=(elm);"
+    ],
+    ans: 4,
+    exp: "oak = elm means oak calls operator= with elm as argument: oak.operator=(elm)."
+  },
+  {
+    q: "One of the following operators CAN be overloaded:",
+    opts: ["? :", "sizeof", "[ ]", ".", "::"],
+    ans: 2,
+    exp: "[] (subscript operator) can be overloaded. ?, sizeof, ., and :: cannot be overloaded in C++."
+  },
+  {
+    q: "Overloading the _____ operator for a class Sample requires the operator function to be a friend of Sample.",
+    opts: ["==", "binary +", "prefix ++", "<<", "="],
+    ans: 3,
+    exp: "The << operator (stream insertion) must be a friend because the left operand is ostream, not the class."
+  },
+  {
+    q: "birch = oak – elm;\n\nOf the above, which object is calling operator-? Which is passed as an argument?",
+    opts: ["oak, elm", "birch, elm", "none", "elm, oak", "birch, oak"],
+    ans: 0,
+    exp: "In oak – elm, oak is the calling object (left operand) and elm is passed as the argument (right operand)."
+  },
+  {
+    q: "Object aggregation is useful for creating a(n) ________________ relationship between two classes.",
+    opts: ["\"is a(n)\"", "\"has a(n)\"", "\"bottom-up\"", "\"friendship\"", "\"top-down\""],
+    ans: 1,
+    exp: "Aggregation = \'has a\' relationship. A Car HAS an Engine. Inheritance = \'is a\' relationship."
+  },
+  {
+    q: "If a member variable is declared _____________, all objects of that class have access to the same variable.",
+    opts: ["private", "dynamic", "protected", "static", "public"],
+    ans: 3,
+    exp: "Static members are shared across all instances of a class — one copy exists regardless of object count."
+  },
+  {
+    q: "When a function is declared _____________ by a class, it has access to the private members of the class.",
+    opts: ["protected", "public", "friend", "static", "private"],
+    ans: 2,
+    exp: "A friend function has access to private members even though it\'s not a member of the class."
+  },
+  // ===== OOP SET 2 — NEW =====
+  {
+    q: "Which of the following items should undergo regression testing?",
+    opts: [
+      "A new class with five functions.",
+      "A new class that is yet to undergo unit testing.",
+      "A tested class where three new functions have been added.",
+      "A tested class that needs to be used in another class."
+    ],
+    ans: 2,
+    exp: "A class groups data (member variables) and functions (methods) together to define an object type."
+  },
+  {
+    q: "Assume main() contains: Base myBase(2023);\nIs there an output?\n\nclass Base {\n  int year;\n  public:\n    Base(int newYear):year(newYear) {\n      cout << \"The number is \" << year;\n    }\n};",
+    opts: ["The number is 0", "No output!", "The number is 2023", "The number is year", "The number is"],
+    ans: 2,
+    exp: "A function definition includes the class name (with ::), return type, parameter list, and the function body with statements."
+  },
+  {
+    q: "The _______ member access operator is used to access a member using the this pointer.",
+    opts: ["::", ".", "->", ":"],
+    ans: 2,
+    exp: "Public member functions form the class interface — users call them to operate on objects without knowing internal details."
+  },
+  {
+    q: "Assume the only code in main() is:\nLine L1, *L2;\n\nIs there an output?\n\nclass Line {\n  public:\n    Line() { cout << \"No Such line\"; }\n};",
+    opts: ["L1 *L2", "No output", "Compiler error", "No Such Line"],
+    ans: 3,
+    exp: "L1 is a stack-allocated object, so its constructor runs and prints \'No Such Line\'. L2 is just a pointer declaration (no object created), so no second constructor call."
+  },
+  {
+    q: "The process of redefining the functionality of a built-in operator, such as +, -, and *, to operate on programmer-defined objects is called operator _____.",
+    opts: ["overriding", "overloading", "redefining", "casting"],
+    ans: 1,
+    exp: "Create object first (Movies newMovie), then call SetDetails() to populate data before GetDetails() retrieves it."
+  },
+  {
+    q: "What code fragment displays the output: 19?\n\nclass School {\n  public:\n    School() { y++; }\n    static int getY() { return y; }\n  private:\n    static int y;\n};\nint School::y = 0;",
+    opts: [
+      "cout << School::getY();\nSchool one;\nSchool t[8];\ncout << School::getY();",
+      "None",
+      "School one;\ncout << School::getY();\nSchool t[8];\ncout << School::getY();",
+      "cout << School::getY();\ncout << School::getY();\nSchool one;\nSchool t[8];",
+      "cout << School::getY();\nSchool one;\ncout << School::getY();\nSchool t[8];"
+    ],
+    ans: 2,
+    exp: "CustomerBillDetails tracks order info. orderQuantity relates to a customer\'s bill. coffeeStock and minimumOrder are inventory items."
+  },
+  {
+    q: "Which is the correct way to overload the >= operator for class School using GetTotalStudents()?",
+    opts: [
+      "bool operator>=(School&lhs, School&rhs) { return this->GetTotalStudents() >= lhs.GetTotalStudents(); }",
+      "bool operator>=(const School&lhs, const School&rhs) { return lhs.GetTotalStudents() >= rhs.GetTotalStudents(); }",
+      "void operator>=(School&lhs, School&rhs) { If(this->GetTotalStudents() >= GetTotalStudents()) cout << \"Is Greater!\"; }",
+      "void operator>=(const School&lhs, const School&rhs) { If(lhs.GetTotalStudents() >= rhs.GetTotalStudents()) cout << \"Is Greater!\"; }"
+    ],
+    ans: 1,
+    exp: "A non-member overload takes two const references and returns bool. Option B correctly compares using getter functions on both operands without using \'this\' (which doesn\'t exist in non-member functions)."
+  },
+  {
+    q: "What code fragment displays the output: 2 3?\n\nclass School {\n  public:\n    School();\n    static int getNextId();\n  private:\n    int id = 0;\n    static int nextId;\n};\nSchool::School() { id = nextId; nextId += 1; }\nint School::getNextId() { return nextId; }\nint School::nextId = 0;",
+    opts: [
+      "School(); School();\ncout << School::getNextId() << \" \";\nSchool();\ncout << School::getNextId() << \" \";",
+      "cout << School::getNextId() << \" \";\nSchool();\ncout << School::getNextId() << \" \";\nSchool(); School();",
+      "cout << School::getNextId() << \" \";\ncout << School::getNextId() << \" \";\nSchool(); School(); School();",
+      "School();\ncout << School::getNextId() << \" \";\nSchool();\ncout << School::getNextId() << \" \";\nSchool();",
+      "None"
+    ],
+    ans: 0,
+    exp: "Two School() calls make nextId=2. cout prints 2. One more School() makes nextId=3. cout prints 3. Output: 2 3. Option D matches: School(); cout(2); School(); cout(3); School()."
+  },
+  {
+    q: "What is the missing statement in operator!=?\n\nbool operator!=(const Movies&lhs, const Movies &rhs) {\n  ==> missing statement <==\n}\n\n(Movies has public int rating)",
+    opts: [
+      "return lhs.rating != rhs.rating;",
+      "return lhs.rating <= rhs.rating;",
+      "return lhs.rating >= rhs.rating;",
+      "return lhs.rating == rhs.rating;"
+    ],
+    ans: 0,
+    exp: "Constructor defined inline inside the class: Timer() { minutes = 00; seconds = 00; }. No :: needed for inline definition."
+  },
+  {
+    q: "Which XXX and YYY complete School::SetDetails(int numStudents, string name)?\n\nvoid School::SetDetails(int numStudents, string name) {\n  XXX\n  YYY\n  this->Print();\n}\n\n(Private members: int nStudents; string schoolName;)",
+    opts: [
+      "this->numStudents;\nthis->name;",
+      "this->numStudents = nStudents;\nthis->name = schoolName;",
+      "this->nStudents = numStudents;\nthis->schoolName = name;",
+      "this->nStudents;\nthis->schoolName;"
+    ],
+    ans: 2,
+    exp: "Function defined inside the class body (between { }) is an inline function definition."
+  },
+  // ===== OOP SET 2 — REPLACEMENTS =====
+  {
+    q: "The _____ construct defines a new type to group data and functions to form an object.",
+    opts: ["library", "class", "array", "struct"],
+    ans: 1,
+    exp: "A class groups data (member variables) and functions (methods) together, defining a new type used to create objects. A struct groups data but traditionally lacks encapsulation."
+  },
+  {
+    q: "Which statement is true about a class' member function definition?",
+    opts: [
+      "A programmer first defines a function and then declares the member functions.",
+      "A function definition provides a class name, return type, arguments, and the function's statements.",
+      "A modulus operator is used preceding the function's name in a function definition.",
+      "A function definition provides the function's name, return type, and arguments."
+    ],
+    ans: 1,
+    exp: "The constructor initializer list (:year(newYear)) sets year to 2023. The constructor body then prints it. Output: The number is 2023."
+  },
+  {
+    q: "Which statement is true about public member functions of a class?",
+    opts: [
+      "A class user needs to know how the class' functions are implemented.",
+      "A class user need not understand how each public member function behaves.",
+      "A class user can call the functions to operate on the object.",
+      "A class user can declare a variable of the class type to create a new function."
+    ],
+    ans: 2,
+    exp: "Public member functions form the class interface. Users call them to operate on objects without needing to know internal implementation details."
+  },
+  {
+    q: "Given a class named House and a member function named estimate, which function header is correct?",
+    opts: [
+      "double estimate::House() const",
+      "double House::estimate() const",
+      "double estimate() const",
+      "double House:estimate() const",
+      "House::double estimate() const"
+    ],
+    ans: 1,
+    exp: "L1 is a stack object — constructor runs, printing \'No Such Line\'. L2 is just a pointer declaration — no constructor call."
+  },
+  {
+    q: "Which XXX completes the code? (Movies class with GetDetails() and SetDetails())\n\nint main() {\n  double movieRating;\n  string actors;\n  XXX\n  cout << \"...\" << newMovie.GetDetails() << endl;\n  return 0;\n}",
+    opts: [
+      "Movies newMovie;\nnewMovie.GetDetails();",
+      "Movies myMovie;\nmyMovie.SetDetails();",
+      "Movies newMovie;\nnewMovie.SetDetails();",
+      "Movies myMovie;\nmyMovie.GetDetails();"
+    ],
+    ans: 2,
+    exp: "First create the object (Movies newMovie), then call SetDetails() to populate data. GetDetails() retrieves data — calling it before setting data gives empty/default values."
+  },
+  {
+    q: "Consider a coffee shop's customer and inventory management system. Which items should be part of the CustomerBillDetails object type?",
+    opts: ["coffeeStock", "orderFrequency", "minimumOrder", "orderQuantity"],
+    ans: 3,
+    exp: "CustomerBillDetails tracks customer order info. orderQuantity is directly relevant to a customer\'s bill. coffeeStock and minimumOrder are inventory management concerns, not billing."
+  },
+  {
+    q: "Which XXX is used for the member function Display() definition?\n\nclass Student {\n  private:\n    string name; int grade;\n  public:\n    void SetName(string studentName);\n    void SetGrade(int studentGrade);\n    void Display();\n};\n\nXXX {\n  ...\n}",
+    opts: [
+      "void Student::Display()",
+      "Display()",
+      "void Display()",
+      "void Display::Student()"
+    ],
+    ans: 0,
+    exp: "Non-member overload with const references and bool return type. Compares using getter functions on both operands."
+  },
+  {
+    q: "main() contains:\nGreet user1;\nuser1.Print();\nuser1.g2 = \"Hello!\";\n\nIs there any output?\n\nclass Greet {\n  public:\n    string g1, g2, g3, g4;\n    void Print() const;\n    Greet() { g1=\"Hi! \"; g3=\"Good morning! \"; g4=\"Good night! \"; }\n};\nvoid Greet::Print() const { cout << g1 << g2 << g3; }",
+    opts: [
+      "Hi! Hello! Good morning!",
+      "No output!",
+      "Hi! Good morning! Good night!",
+      "Hi! Hello! Good morning! Good night!",
+      "Hi! Good morning!"
+    ],
+    ans: 4,
+    exp: "Two School() calls: nextId=2. cout prints 2. One more School(): nextId=3. cout prints 3. Output: 2 3."
+  },
+  {
+    q: "For class Timer, which XXX initializes minutes and seconds to 0?\n\nclass Timer {\n  private:\n    int minutes; int seconds;\n  public:\n    XXX\n    void Print() { cout << minutes << \":\" << seconds; }\n};",
+    opts: [
+      "Timer::Timer() {\n  minutes = 00;\n  seconds = 00;\n}",
+      "Timer();",
+      "Timer(); {\n  minutes = 00;\n  seconds = 00;\n}",
+      "Timer() {\n  minutes = 00;\n  seconds = 00;\n}"
+    ],
+    ans: 3,
+    exp: "The constructor is defined inline inside the class. Timer() { minutes = 00; seconds = 00; } correctly initializes both to 0 without needing scope resolution (::)."
+  },
+  {
+    q: "Identify the type of function definition used:\n\nclass AgeCalculator {\n  int ageMonths;\n  public:\n    int CalcAge(int age) {\n      ageMonths = age * 12;\n      return ageMonths;\n    }\n};",
+    opts: [
+      "Nested function definition",
+      "Inline function definition",
+      "Private function definition",
+      "Overloaded function definition"
+    ],
+    ans: 1,
+    exp: "CalcAge() is defined inside the class body (between the class braces). Functions defined inside the class are automatically inline function definitions."
+  },
+  // ===== LINKED LISTS & COPY CONSTRUCTORS =====
+  {
+    q: "________________ is an ordered collection of data in which each element contains the location of the next element.",
+    opts: ["A file", "An array", "A structure", "A linked list", "None"],
+    ans: 3,
+    exp: "A linked list stores elements where each node contains data AND a pointer to the next node — an ordered, linked collection."
+  },
+  {
+    q: "Inserting a new element into a linked list can be done ___________",
+    opts: ["anywhere", "only at the end", "only in the beginning", "only in the middle"],
+    ans: 0,
+    exp: "Linked lists allow insertion anywhere — beginning, middle, or end — by adjusting pointers. No shifting needed."
+  },
+  {
+    q: "The following numbers are inserted into a linked list in order:\n10, 20, 30, 40, 50, 60\n\npCur = head->next;\ncout << pCur->data << \" \";\ncout << pCur->next->data << endl;\n\nWhat is the output?",
+    opts: ["40 50", "10 20", "30 40", "20 30"],
+    ans: 3,
+    exp: "head->next is the second node (20). pCur->next->data is the third node (30). Output: 20 30."
+  },
+  {
+    q: "One of the following is NOT a basic linked list operation:",
+    opts: ["build list from file", "create // constructor", "traverse", "destroy // destructor", "delete", "search", "insert"],
+    ans: 0,
+    exp: "\'Build list from file\' is a specific use case, not a fundamental list operation. Core operations: create, insert, delete, search, traverse, destroy."
+  },
+  {
+    q: "Linked list has: 10, 20, 30, 40, 50, 60\npre points to the third node, cur = pre->next.\n\npre->next = cur->next\n\nThis removes ____ from the list.",
+    opts: ["20", "30", "50", "40"],
+    ans: 3,
+    exp: "pre points to node 3 (30), cur = pre->next points to node 4 (40). pre->next = cur->next bypasses node 4, removing 40."
+  },
+  {
+    q: "What does this NumberList member function return?\n\nint NumberList::guess() {\n  int value = 0;\n  ListNode *pCurr = head;\n  while (pCurr != NULL) {\n    value += pCurr->data;\n    pCurr = pCurr->next;\n  }\n  return value;\n}",
+    opts: [
+      "sum of the values in a linked list",
+      "average of the values in a linked list",
+      "value in the last node",
+      "smallest value in a linked list",
+      "largest value in a linked list"
+    ],
+    ans: 0,
+    exp: "The loop adds each node\'s data to value: value += pCurr->data. This accumulates the sum of all values."
+  },
+  {
+    q: "What does this NumberList member function return?\n\nint NumberList::guess() {\n  ListNode *pCurr = head;\n  while (pCurr->next != NULL) {\n    pCurr = pCurr->next;\n  }\n  return pCurr->data;\n}",
+    opts: [
+      "smallest value in a linked list",
+      "value in the last node in a linked list",
+      "average of the values",
+      "largest value in a linked list",
+      "sum of the values"
+    ],
+    ans: 1,
+    exp: "The loop advances until pCurr->next is NULL (last node). Returns pCurr->data — the value in the last node."
+  },
+  {
+    q: "The use of a sentinel node (dummy node) in a linked list simplifies the _____________ operations.",
+    opts: ["constructor and destructor", "insert and delete", "search and traverse", "none", "append and update"],
+    ans: 1,
+    exp: "A sentinel/dummy node eliminates special cases for empty lists and inserting at the beginning, simplifying insert and delete."
+  },
+  {
+    q: "There's an error on line#_____\n\n1  void NumberList::guess()\n2  {\n3    ListNode *pCurr = head;\n5    while (pCurr != NULL)\n6    {\n7      cout << pCurr->data;\n8      pCurr++;\n9    }\n10 }",
+    opts: ["7", "3", "8", "5", "1"],
+    ans: 2,
+    exp: "pCurr++ increments the pointer by sizeof(ListNode) bytes, NOT to the next node. Use pCurr = pCurr->next to traverse."
+  },
+  {
+    q: "A \"link\" field in a linked list node contains the:",
+    opts: [
+      "data of the current node",
+      "address of the current node",
+      "address of the next node",
+      "address of the previous node"
+    ],
+    ans: 2,
+    exp: "The \'next\' pointer in each node stores the address of the next node in the list."
+  },
+  // ===== DESTRUCTORS & COPY CONSTRUCTORS =====
+  {
+    q: "Which XXX will call a destructor?\n\nint main() {\n  XXX\n  cout << \"Exiting main\" << endl;\n  return 0;\n}",
+    opts: [
+      "LinkedList& list = *(new LinkedList());\nlist.append(1);",
+      "LinkedList* list = new LinkedList();\nlist->append(1);",
+      "LinkedList list;\nlist.append(1);",
+      "LinkedList list = new List();\nlist.append(1);"
+    ],
+    ans: 2,
+    exp: "Stack objects (LinkedList list;) are automatically destroyed when they go out of scope, calling the destructor. Heap objects (new) don\'t auto-destruct."
+  },
+  {
+    q: "For a class SampleCopy, identify the INCORRECT way to call a copy constructor to copy object1 to object2.",
+    opts: [
+      "SampleCopy object2(object1);",
+      "SampleCopy object2;\nobject2 = &object1;",
+      "SampleCopy object2 = object1;",
+      "SampleCopy object2(&object1);"
+    ],
+    ans: 3,
+    exp: "SampleCopy object2(&object1) passes a pointer (address), but the copy constructor expects a reference to an object, not a pointer. Correct ways: Type obj2(obj1), Type obj2 = obj1, or Type obj2; obj2 = obj1."
+  },
+  {
+    q: "Which member of class Movies will be called automatically when an object is destroyed?",
+    opts: [
+      "Movies& operator=(const Movies& objectCpy);",
+      "~Movies();",
+      "delete MoviesObject;",
+      "Movies(const Movies& objectCpy);"
+    ],
+    ans: 1,
+    exp: "The destructor ~Movies() is automatically called when an object is destroyed (goes out of scope or is deleted)."
+  },
+  {
+    q: "Which of the following is the LinkedList class destructor?",
+    opts: ["~LinkedList();", "~LinkedList(int);", "void ~LinkedList(delete);", "void ~LinkedList();"],
+    ans: 0,
+    exp: "Destructor syntax: ~ClassName(). No return type (not even void), no parameters."
+  },
+  {
+    q: "If a programmer doesn't define a copy assignment operator to copy objects, _____.",
+    opts: [
+      "the compiler explicitly defines one that does a memberwise copy",
+      "the compiler implicitly defines one having no statements",
+      "the compiler shows an error",
+      "the compiler implicitly defines one that does a memberwise copy"
+    ],
+    ans: 3,
+    exp: "The compiler implicitly generates a default copy assignment operator that does memberwise (shallow) copy."
+  },
+  {
+    q: "Which operator is overloaded to copy objects?",
+    opts: ["Relational operator", "Compound assignment operator", "Pointer operator", "Assignment operator"],
+    ans: 3,
+    exp: "The assignment operator (=) is overloaded to copy one object\'s members to another."
+  },
+  {
+    q: "What does this NumberList member function return? (Set 2)\n\nint NumberList::guess() {\n  int value = 0;\n  ListNode *pCurr = head;\n  while (pCurr != NULL) {\n    value += pCurr->data;\n    pCurr = pCurr->next;\n  }\n  return value;\n}",
+    opts: [
+      "returns the largest value",
+      "returns the smallest value",
+      "returns the value in the last node",
+      "returns the sum of the numbers"
+    ],
+    ans: 3,
+    exp: "Same function: value += pCurr->data accumulates all values. Returns the sum."
+  },
+  {
+    q: "Which XXX correctly assigns runTime with the value of argument t?\n\nclass Duration {\n  private:\n    int runTime;\n  public:\n    void setTime(int t) { XXX }\n    void print() { cout << \"x = \" << runTime << endl; }\n};",
+    opts: [
+      "this->runTime = Duration.t;",
+      "this->runTime = t;",
+      "this.runTime = Duration.t;",
+      "this->t = runTime;"
+    ],
+    ans: 1,
+    exp: "this->runTime = t assigns the parameter t to the member variable runTime using the this pointer."
+  },
+  {
+    q: "Which XXX correctly defines a copy constructor?\n\nclass ObjCopy {\n  private:\n    char *cString;\n    int sSize;\n  public:\n    ObjCopy(const ObjCopy&);\n};\n\nObjCopy::ObjCopy(const ObjCopy& OrigStr) {\n  XXX\n}",
+    opts: [
+      "OrigStr.sSize = sSize;\ncString = new char[sSize+1];\nstrcpy(OrigStr.cString, cString);",
+      "sSize = OrigStr.sSize;\ncString = new char[sSize+1];\nstrcpy(OrigStr.cString, cString);",
+      "OrigStr.sSize = sSize;\ncString = new char[sSize+1];\nstrcpy(cString, OrigStr.cString);",
+      "OrigStr.sSize = sSize;\ncString = new char[sSize+1];\nOrigStr.cString = cString;"
+    ],
+    ans: 2,
+    exp: "Copy constructor must: 1) copy sSize from original, 2) allocate new memory, 3) strcpy from original to new. Only option C does all correctly."
+  },
+  {
+    q: "Which XXX correctly defines a copy constructor? (Set 2)\n\nclass ObjCopy {\n  private:\n    char *cString;\n    int sSize;\n  public:\n    ObjCopy(const ObjCopy&);\n};\n\nObjCopy::ObjCopy(const ObjCopy& OrigStr) {\n  XXX\n}",
+    opts: [
+      "OrigStr.sSize = sSize;\ncString = new char[sSize+1];\nstrcpy(OrigStr.cString, cString);",
+      "sSize = OrigStr.sSize;\ncString = new char[sSize+1];\nstrcpy(OrigStr.cString, cString);",
+      "OrigStr.sSize = sSize;\ncString = new char[sSize+1];\nstrcpy(cString, OrigStr.cString);",
+      "OrigStr.sSize = sSize;\ncString = new char[sSize+1];\nOrigStr.cString = cString;"
+    ],
+    ans: 2,
+    exp: "Same as above: sSize = OrigStr.sSize, allocate new array, strcpy(cString, OrigStr.cString) copies original into new memory."
+  },
+  {
+    q: "There's an error on line#_____ (Set 2)\n\n1. void NumberList::guess()\n2. {\n3.   ListNode *pCurr = head;\n5.   while (pCurr != NULL)\n6.   {\n7.     cout << pCurr->data;\n8.     pCurr++;\n9.   }\n10.}",
+    opts: ["5", "7", "8", "3", "1"],
+    ans: 2,
+    exp: "pCurr++ does pointer arithmetic, not linked list traversal. Must use pCurr = pCurr->next. Error on line 8."
+  },
+  // ===== INHERITANCE & POLYMORPHISM =====
+  {
+    q: "____________ allows a new class to be based on an existing class.",
+    opts: ["Inheritance", "None", "Virtual function", "Polymorphism"],
+    ans: 0,
+    exp: "Inheritance lets a derived class inherit members from a base class, creating new classes based on existing ones."
+  },
+  {
+    q: "________________ allows an object reference variable or pointer to reference objects of different types and call the correct member functions.",
+    opts: ["Polymorphism", "Inheritance", "A virtual member function", "A pointer"],
+    ans: 0,
+    exp: "Polymorphism allows the same pointer/reference to call different functions depending on the actual object type at runtime."
+  },
+  {
+    q: "When a class contains a pure virtual function, it is ______________.",
+    opts: ["a pure virtual class", "a nonabstract base class", "an abstract base class", "reusable"],
+    ans: 2,
+    exp: "A class with at least one pure virtual function is abstract — it cannot be instantiated directly."
+  },
+  {
+    q: "A _____________ must be overridden at some point in a derived class in order for it to become nonabstract.",
+    opts: ["getter function", "pure virtual function", "member function", "setter function"],
+    ans: 1,
+    exp: "A pure virtual function (= 0) MUST be overridden in a derived class to make that class concrete (non-abstract)."
+  },
+  {
+    q: "The base class constructor is called ____________ the derived class constructor.",
+    opts: ["after", "at the same time", "before", "none"],
+    ans: 2,
+    exp: "Base class constructor runs first (sets up inherited parts), then derived class constructor runs."
+  },
+  {
+    q: "The base class destructor is called _____________ the derived class destructor.",
+    opts: ["before", "none", "after", "at the same time"],
+    ans: 2,
+    exp: "Derived class destructor runs first (cleans up derived parts), then base class destructor runs. Reverse of construction order."
+  },
+  {
+    q: "Protected members of a base class are like ________ members, except they may be accessed by derived classes.",
+    opts: ["public", "static", "virtual", "private"],
+    ans: 3,
+    exp: "Protected members are like private (hidden from outside code) but accessible by derived classes."
+  },
+  {
+    q: "Inheritance is useful for creating a(n) _______ relationship between two classes.",
+    opts: ["\"is a(n)\"", "\"friendship\"", "\"top-down\"", "\"bottom-up\"", "\"has a(n)\""],
+    ans: 0,
+    exp: "Inheritance models \'is a\' relationships: a Dog IS an Animal, a Car IS a Vehicle."
+  },
+  // ===== INHERITANCE SET 2 =====
+  {
+    q: "________________ allows an object reference variable or pointer to reference objects of different types and call the correct member functions. (Set 2)",
+    opts: ["A virtual member function", "Polymorphism", "A pointer", "Inheritance"],
+    ans: 1,
+    exp: "Polymorphism: same pointer/reference, different actual objects, correct function called based on runtime type."
+  },
+  {
+    q: "A ___ encapsulates data and behavior to create objects.",
+    opts: ["method", "UML diagram", "header file", "class"],
+    ans: 3,
+    exp: "A class encapsulates (bundles) data and behavior (functions) to create objects."
+  },
+  {
+    q: "The base class destructor is called _____________ the derived class destructor. (Set 2)",
+    opts: ["after", "none", "before", "at the same time"],
+    ans: 0,
+    exp: "Derived destructor runs first, then base destructor. Base destructor is called AFTER derived."
+  },
+  {
+    q: "____________ allows a new class to be based on an existing class. (Set 2)",
+    opts: ["Inheritance", "Template", "Virtual function", "Polymorphism", "aggregation"],
+    ans: 0,
+    exp: "Inheritance creates new classes from existing ones. Different options but same concept."
+  },
+  {
+    q: "In the inheritance diagram, People is the base class. Mothers is derived from People. Teachers is derived from Mothers. Which class cannot be instantiated? Why?",
+    opts: [
+      "Teachers cannot be instantiated as it is at the second level.",
+      "People and Teachers cannot be instantiated as they both are abstracts.",
+      "People cannot be instantiated as it is an abstract.",
+      "Mothers cannot be instantiated as it is at the middle level."
+    ],
+    ans: 2,
+    exp: "Abstract classes (with pure virtual functions) cannot be instantiated. People is abstract."
+  },
+  {
+    q: "When a derived class defines a member function with the same name, parameters, and return type as a base class's function, it is said to _____ the base class's function.",
+    opts: ["copy", "overload", "override", "inherit"],
+    ans: 2,
+    exp: "When a derived class has a function with same name, parameters, and return type, it overrides the base version."
+  },
+  {
+    q: "Which type of relationship is depicted?\n\nclass HamoSapiens { string name; int age; };\nclass Teacher : public HamoSapiens { int experience; string forGrades; };\nclass Student : public HamoSapiens { int grade; boolean hasSibling; };",
+    opts: ["Is-a", "Of-a", "Has-a", "Was-a"],
+    ans: 0,
+    exp: "Teacher and Student inherit from HamoSapiens — they \'are\' HamoSapiens. This is an Is-a relationship."
+  },
+  {
+    q: "Which type of relationship is depicted?\n\nclass Student { string name; int age; int grade; };\nclass Teacher { string name; int experience; string forGrades; };\nclass School { vector<Student> students; vector<Teacher> teachers; };",
+    opts: ["Kind-of", "Is-a", "Of-a", "Has-a"],
+    ans: 3,
+    exp: "School contains vectors of Students and Teachers — School \'has\' students and teachers. Has-a relationship (aggregation)."
+  },
+  {
+    q: "What is the output?\n\nclass HomeAppliances {\n  public:\n    void SetDetails(string name, string use) {\n      appName = name;\n      appUse = use;\n    };\n    void PrintDetails() {\n      cout << \"Appliance Name: \" << appName << endl;\n      cout << \"Appliance Use: \" << appUse << endl;\n    };\n  protected:\n    string appName;\n    string appUse;\n};\n\nclass MixerGrinder : public HomeAppliances {\n  public:\n    void SetPrice(double price) { appPrice = price; };\n    void PrintDetails() {\n      cout << \"Appliance Name: \" << appName << endl;\n      cout << \"Appliance Price: $\" << appPrice << endl;\n    };\n  private:\n    double appPrice;\n};\n\n// In main():\nMixerGrinder mxCompany;\nmxCompany.SetDetails(\"MyMixer\", \"Grind objects\");\nmxCompany.SetPrice(145.50);\nmxCompany.PrintDetails();",
+    opts: [
+      "Appliance Name: MyMixer\nAppliance Price: $145.5",
+      "Appliance Name: MyMixer\nAppliance Use: Grind objects\nAppliance Price: $145.5",
+      "Appliance Name: MyMixer\nAppliance Use: Grind objects",
+      "Appliance Use: Grind objects\nAppliance Price: $145.5"
+    ],
+    ans: 0,
+    exp: "MixerGrinder overrides PrintDetails(). Its version prints appName and appPrice only. Output: Name: MyMixer, Price: $145.5."
+  },
+  {
+    q: "Which XXX overrides the function SetName()?\n\nclass Players {\n  public:\n    void SetName(string newName) { ... }\n};\nclass SoccerPlayers: public Players {\n  public:\n    void SetName() { XXX }\n};",
+    opts: [
+      "playerObject.SetName();",
+      "Players::SetName(\"Proxy\");",
+      "playerObject.SetName(\"Tim Allen\");",
+      "Players::SetName();"
+    ],
+    ans: 1,
+    exp: "Inside SoccerPlayers::SetName(), call the base class version: Players::SetName(\"Proxy\") using scope resolution."
+  },
+  // ===== TEMPLATES =====
+  {
+    q: "Function templates allow you to write a single function definition that works with many data types.",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "True. A function template uses a generic type parameter (e.g., template <typename T>) so one function works with int, double, string, etc. without writing separate versions."
+  },
+  {
+    q: "Using a function template requires less code than overloading a function.",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "True. Overloading requires writing a separate function for each data type. A template writes one version — the compiler generates type-specific versions automatically."
+  },
+  {
+    q: "In a function template, the programmer substitutes __________ for __________.",
+    opts: ["None of these", "parameters, data types", "parameters, arguments", "data types, parentheses", "arguments, parameters"],
+    ans: 1,
+    exp: "In a function template, you replace specific data types (int, double, etc.) with type parameters (T). The programmer substitutes parameters for data types."
+  },
+  {
+    q: "A(n) __________ is used in a function template to specify a generic data type.",
+    opts: ["argument", "dummy variable", "None of these", "actual parameter", "type parameter"],
+    ans: 4,
+    exp: "A type parameter (e.g., T in template <typename T>) represents a generic data type that gets replaced with an actual type when the function is called."
+  },
+  {
+    q: "The beginning of a function template is marked by a",
+    opts: ["parameter list", "None of these", "template prefix", "return type", "semicolon"],
+    ans: 2,
+    exp: "A function template begins with a template prefix: template <typename T> (or template <class T>). This prefix tells the compiler a generic type follows."
+  },
+  {
+    q: "When defining objects of class templates, the ___________ you wish to pass into the type parameter must be specified.",
+    opts: ["abstract data type", "data size", "data type", "generic type"],
+    ans: 2,
+    exp: "When instantiating a class template, you specify the actual data type in angle brackets: e.g., Stack<int> or Stack<double>. The data type replaces the generic parameter."
+  },
+  {
+    q: "Class ____________ allow you to create one version of a class, without having to replicate code to handle multiple data types.",
+    opts: ["templates", "virtual functions", "friends", "overloaded operators"],
+    ans: 0,
+    exp: "Class templates let you write one class definition with generic types. The compiler generates specific versions (Stack<int>, Stack<string>, etc.) as needed — no code duplication."
+  },
+  // ===== TEMPLATES SET 2 =====
+  {
+    q: "When defining objects of class templates, the ___________ you wish to pass into the type parameter must be specified.",
+    opts: ["abstract data type", "No answer text provided.", "data size", "data type", "generic type"],
+    ans: 3,
+    exp: "You must specify the actual data type in angle brackets when creating a class template object: e.g., Stack<int> myStack; The data type replaces the generic type parameter."
+  },
+  {
+    q: "Using a function template requires less code than overloading a function. (Set 2)",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "True. One template definition replaces multiple overloaded functions — the compiler generates type-specific versions automatically."
+  },
+  {
+    q: "Function templates allow you to write a single function definition that works with many data types. (Set 2)",
+    opts: ["True", "False"],
+    ans: 0,
+    exp: "True. A function template uses a generic type parameter so one definition handles int, double, string, etc."
+  },
+  {
+    q: "Which syntax is used to create a template object of data type myData for a class className?",
+    opts: [
+      "className myData : classObject;",
+      "className<myData> :: classObject;",
+      "className<myData> classObject;",
+      "className myData classObject;"
+    ],
+    ans: 2,
+    exp: "The syntax is: ClassName<DataType> objectName; For example: Stack<int> myStack; The data type goes inside angle brackets after the class name."
+  },
+  {
+    q: "A(n) __________ is used in a function template to specify a generic data type. (Set 2)",
+    opts: ["actual parameter", "dummy variable", "argument", "None of these", "type parameter"],
+    ans: 4,
+    exp: "A type parameter (e.g., T in template <typename T>) represents a generic data type. It gets replaced with an actual type (int, double, etc.) when the function is called."
+  },
+  {
+    q: "The beginning of a function template is marked by a (Set 2)",
+    opts: ["semicolon", "parameter list", "template prefix", "return type", "None of these"],
+    ans: 2,
+    exp: "Every function template starts with a template prefix: template <typename T>. This tells the compiler a generic type definition follows."
+  },
+  {
+    q: "Class ____________ allow you to create one version of a class, without having to replicate code to handle multiple data types. (Set 2)",
+    opts: ["templates", "overloaded operators", "virtual functions", "friends"],
+    ans: 0,
+    exp: "Class templates define a generic class once. The compiler generates specific versions as needed — no code duplication."
+  },
+  {
+    q: "Given the following function template, what is the output?\n\ntemplate<typename MyType>\nMyType large(MyType var1, MyType var2) {\n  if (var1 > var2) {\n    return var1;\n  }\n  else {\n    return var2;\n  }\n}\n\n// In main():\ncout << large(3, 7) << endl;\ncout << large('A', 'B') << endl;\ncout << large(3.3, 3.4) << endl;",
+    opts: [
+      "7 B 3.4",
+      "7 A 3",
+      "7 'A' 3.4",
+      "Error: The compiler generates an error because the data type is not specified."
+    ],
+    ans: 0,
+    exp: "The template works with any comparable type. large(3,7)=7 (int), large('A','B')='B' (char, 'B'>'A' in ASCII), large(3.3,3.4)=3.4 (double). The compiler deduces types from arguments."
+  },
+  {
+    q: "Fill in the blank:\n\ntemplate<typename _____>\nclass GameScore {\npublic:\n  GameScore(Score val1 = 0, Score val2 = 0, Score val3 = 0);\n  ...\n};",
+    opts: ["Score", "int", "TheType", "GameScore"],
+    ans: 0,
+    exp: "The type parameter name must match how it's used in the class. The constructor uses 'Score' as the type for val1, val2, val3 — so the template parameter must be 'Score'."
+  },
+  {
+    q: "What does the compiler do when the function template small() is called in main?\n\ntemplate<typename MyType>\nMyType small(MyType var1, MyType var2) {\n  if (var1 > var2) return var1;\n  else return var2;\n}\n\nint main() {\n  int num1 = 4, num2 = 6;\n  char cr1 = 'g', cr2 = 'd';\n  double nu1 = 5.6, nu2 = 6.5;\n  cout << small(num1, num2) << ' ';\n  cout << small(cr1, cr2) << ' ';\n  cout << small(nu1, nu2) << ' ';\n  return 0;\n}",
+    opts: [
+      "The compiler automatically generates a function definition only for the first data type.",
+      "The programmer manually generates a function definition for each data type.",
+      "The compiler automatically generates a unique function definition for each data type appearing in function calls.",
+      "The programmer manually generates a function definition only for the first data type."
+    ],
+    ans: 2,
+    exp: "The compiler sees small() called with int, char, and double — it automatically generates three separate function definitions (one per type). This is called template instantiation and happens at compile time."
+  }
+];
+
+// ========== STATE ==========
+let questions = [];
+let currentIdx = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = [];
+
+// ========== FUNCTIONS ==========
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  questions = shuffle(ALL_QUESTIONS);
+  currentIdx = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  answered = new Array(questions.length).fill(null);
+  document.getElementById('statsBottom').style.display = 'block';
+  updateStats();
+  renderQuestion();
+}
+
+function updateStats() {
+  const total = questions.length;
+  const done = correctCount + wrongCount;
+  document.getElementById('statCurrent').textContent = `${currentIdx + 1} / ${total}`;
+  document.getElementById('statCorrect').textContent = correctCount;
+  document.getElementById('statWrong').textContent = wrongCount;
+  const pct = done > 0 ? Math.round((correctCount / done) * 100) : 0;
+  document.getElementById('statScore').textContent = `${pct}%`;
+  document.getElementById('progressFill').style.width = `${(done / total) * 100}%`;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function isCodeLine(line) {
+  const trimmed = line.trim();
+  if (!trimmed) return false;
+  const codeSignals = ['{', '}', ';', '()', '->', '::', '<<', '>>', 'int ', 'void ', 'double ', 'char ', 'string ', 'bool ', 'float ', 'const ', 'return ', 'cout', 'cin', 'class ', 'struct ', 'public:', 'private:', 'protected:', 'new ', 'delete', '#include', 'nullptr', 'for (', 'for(', 'while ', 'while(', 'if (', 'if(', 'else', '= {', '*ptr', '*p ', '&', 'this->', 'vector<', '.push_back', '.append', '.compare', '.assign', '.length', '.size', 'strcpy', 'strcat', 'strcmp', 'strlen', 'toupper', 'tolower'];
+  return codeSignals.some(s => trimmed.includes(s));
+}
+
+function formatText(text) {
+  const escaped = escapeHtml(text);
+  const lines = escaped.split('\n');
+  let html = '';
+  let inCode = false;
+  let codeBuffer = [];
+
+  function flushCode() {
+    if (codeBuffer.length > 0) {
+      html += '<div class="code-block">' + codeBuffer.join('\n') + '</div>';
+      codeBuffer = [];
+    }
+    inCode = false;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const raw = text.split('\n')[i] || '';
+    const looksLikeCode = isCodeLine(raw);
+
+    if (looksLikeCode) {
+      if (!inCode) inCode = true;
+      codeBuffer.push(line);
+    } else {
+      if (inCode) flushCode();
+      if (line.trim() === '') {
+        html += '<br>';
+      } else {
+        html += '<p class="q-prose">' + line + '</p>';
+      }
+    }
+  }
+  if (inCode) flushCode();
+  return html;
+}
+
+function formatQuestion(text) {
+  return formatText(text);
+}
+
+function formatOption(text) {
+  const escaped = escapeHtml(text);
+  // If option has code-like content, wrap in inline code style
+  const raw = text;
+  if (isCodeLine(raw) || raw.includes('\n')) {
+    const lines = escaped.split('\n');
+    if (lines.length > 1) {
+      return '<div class="code-block opt-code">' + lines.join('\n') + '</div>';
+    }
+    return '<code class="inline-code">' + escaped + '</code>';
+  }
+  return escaped;
+}
+
+function renderQuestion() {
+  if (currentIdx >= questions.length) { showResults(); return; }
+
+  // Build all cards from 0 to currentIdx
+  let allHtml = '';
+  for (let qi = 0; qi <= currentIdx; qi++) {
+    allHtml += buildCard(qi);
+  }
+
+  // Add a next button only if current question is answered AND wrong
+  const isAnswered = answered[currentIdx] !== null;
+  const isCorrect = isAnswered && answered[currentIdx] === questions[currentIdx].ans;
+
+  if (isAnswered && !isCorrect) {
+    allHtml += `<div class="nav-bar" style="margin-top:8px; justify-content:center;">
+      <button class="btn btn-primary" onclick="nextQuestion()">${currentIdx === questions.length - 1 ? 'Finish Quiz →' : 'Next →'}</button>
+    </div>`;
+  }
+
+  if (isAnswered && isCorrect && currentIdx === questions.length - 1) {
+    allHtml += `<div class="nav-bar" style="margin-top:8px; justify-content:center;">
+      <button class="btn btn-primary" onclick="showResults()">Finish Quiz →</button>
+    </div>`;
+  }
+
+  document.getElementById('content').innerHTML = allHtml;
+  updateStats();
+
+  // Scroll to the latest question
+  const cards = document.querySelectorAll('.question-card');
+  if (cards.length > 0) {
+    cards[cards.length - 1].scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function buildCard(qi) {
+  const q = questions[qi];
+  const letters = 'ABCDEFGHIJ';
+  const isAnswered = answered[qi] !== null;
+
+  let optsHtml = q.opts.map((opt, i) => {
+    let cls = 'option';
+    if (isAnswered) {
+      cls += ' disabled';
+      if (i === q.ans) cls += ' correct-answer';
+      if (answered[qi] === i && i !== q.ans) cls += ' wrong-answer';
+    }
+    return `<div class="${cls}" data-idx="${i}" ${!isAnswered ? `onclick="selectAnswer(${i})"` : ''}>
+      <div class="option-letter">${letters[i]}</div>
+      <div class="option-text">${formatOption(opt)}</div>
+    </div>`;
+  }).join('');
+
+  let feedbackHtml = '';
+  if (isAnswered) {
+    const isCorrect = answered[qi] === q.ans;
+    const expHtml = q.exp ? `<div class="explanation">${escapeHtml(q.exp)}</div>` : '';
+    if (isCorrect) {
+      feedbackHtml = `<div class="feedback show correct">✓ Correct!${expHtml}</div>`;
+    } else {
+      const correctOpt = q.opts[q.ans];
+      feedbackHtml = `<div class="feedback show wrong">
+        <div style="margin-bottom:4px;">✗ Wrong — your answer: <strong>${letters[answered[qi]]}</strong></div>
+        <div style="margin-bottom:6px;">Correct answer: <strong>${letters[q.ans]}</strong>. ${formatOption(correctOpt)}</div>
+        ${expHtml}
+      </div>`;
+    }
+  }
+
+  const dimStyle = (isAnswered && qi < currentIdx) ? 'opacity:0.55;' : '';
+
+  return `<div class="question-card" style="${dimStyle}">
+    <div class="question-num">Question ${qi + 1} of ${questions.length}</div>
+    <div class="question-text">${formatQuestion(q.q)}</div>
+    <div class="options">${optsHtml}</div>
+    ${feedbackHtml}
+  </div>`;
+}
+
+function selectAnswer(idx) {
+  if (answered[currentIdx] !== null) return;
+  answered[currentIdx] = idx;
+  const q = questions[currentIdx];
+  if (idx === q.ans) {
+    correctCount++;
+    renderQuestion();
+    // Auto-advance after correct
+    if (currentIdx < questions.length - 1) {
+      setTimeout(() => { currentIdx++; renderQuestion(); }, 600);
+    } else {
+      // Last question — render shows finish button
+    }
+  } else {
+    wrongCount++;
+    renderQuestion();
+  }
+}
+
+function nextQuestion() {
+  if (currentIdx < questions.length - 1) {
+    currentIdx++;
+    renderQuestion();
+  } else {
+    showResults();
+  }
+}
+
+function prevQuestion() {
+  // Not used in stacking mode
+}
+
+function showResults() {
+  const total = questions.length;
+  const pct = Math.round((correctCount / total) * 100);
+  let grade = 'poor';
+  if (pct >= 70) grade = 'great';
+  else if (pct >= 40) grade = 'ok';
+
+  let reviewHtml = questions.map((q, i) => {
+    const letters = 'ABCDEFGHIJ';
+    const userAns = answered[i];
+    const isCorrect = userAns === q.ans;
+    const unanswered = userAns === null;
+    const firstLine = escapeHtml(q.q.split('\n')[0]).substring(0, 120);
+    return `<div class="review-item ${isCorrect ? 'review-correct' : 'review-wrong'}">
+      <div class="review-q">${i + 1}. ${firstLine}${q.q.split('\n')[0].length > 120 ? '…' : ''}</div>
+      <div class="review-a">
+        ${unanswered
+          ? `<span class="w">Skipped</span> — Correct: <span class="c">${letters[q.ans]}</span>`
+          : isCorrect
+            ? `Your answer: <span class="c">${letters[userAns]} ✓</span>`
+            : `Your answer: <span class="w">${letters[userAns]} ✗</span> — Correct: <span class="c">${letters[q.ans]}. ${escapeHtml(q.opts[q.ans])}</span>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="results-card">
+      <h2>Quiz Complete!</h2>
+      <div class="results-score ${grade}">${pct}%</div>
+      <div class="results-detail">${correctCount} correct out of ${total} questions</div>
+      <button class="btn btn-primary" onclick="startQuiz()" style="font-size:1rem;padding:12px 32px;">Restart Quiz</button>
+      <div class="review-list">${reviewHtml}</div>
+    </div>`;
+
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('statCurrent').textContent = `Done`;
+  document.getElementById('statsBottom').style.display = 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
